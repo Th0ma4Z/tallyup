@@ -7,6 +7,7 @@ import {
   commonAmounts,
   convert,
   csvText,
+  emptyBook,
   equalShareRange,
   filterRecords,
   isPending,
@@ -32,6 +33,11 @@ import {
 import { decimalMark, getLang, LANGS, locale, setLang, t } from "./i18n.js";
 
 const RATES_KEY = "tallyup.rates";
+// This device's books and which one is open: { current: id, books: [{ id, name }] }.
+// Missing until a second book is made. The first book ("main") stays at
+// STORAGE_KEY, where TallyUp has always kept it, so nothing had to move.
+const BOOKS_KEY = "tallyup.books";
+const FIRST_BOOK = "main";
 // When this browser last started a backup download (an ISO time). Kept apart
 // from the book, so restoring or undoing never changes it.
 const BACKUP_TIME_KEY = "tallyup.lastBackupStarted";
@@ -71,6 +77,7 @@ const impactDialog = document.getElementById("impact-dialog");
 const renameInput = document.getElementById("rename-input");
 const renameError = document.getElementById("rename-error");
 
+let books = { current: FIRST_BOOK, books: [{ id: FIRST_BOOK, name: "" }] };
 let book;
 // The exact text last saved, to notice changes made in another window.
 let savedText = null;
@@ -99,14 +106,8 @@ start();
 
 function start() {
   try {
-    const loaded = loadBook(window.localStorage);
-    book = loaded.book;
-    savedText = loaded.savedText;
-    if (loaded.unreadable !== null) {
-      // Keep the unreadable text instead of overwriting it.
-      window.localStorage.setItem(`tallyup.unreadable.${Date.now()}`, loaded.unreadable);
-      showBanner(t("loadProblem"));
-    }
+    books = loadBookList();
+    loadOpenBook();
   } catch {
     book = book ?? loadBook({ getItem: () => null }).book;
     showBanner(t("saveFailed"));
@@ -128,7 +129,7 @@ function start() {
   });
   document.getElementById("stale-reload").addEventListener("click", () => window.location.reload());
   window.addEventListener("storage", (event) => {
-    if (event.key === STORAGE_KEY && event.newValue !== savedText) {
+    if (event.key === bookKey() && event.newValue !== savedText) {
       stale = true;
       render();
     }
@@ -169,6 +170,173 @@ function start() {
   document.documentElement.dataset.appState = "ready";
 }
 
+// ---------- Books ----------
+
+// Where a book is saved.
+function bookKey(id = books.current) {
+  return id === FIRST_BOOK ? STORAGE_KEY : `tallyup.book.${id}`;
+}
+
+// A per-device setting kept for each book; the first book keeps the old key.
+function perBook(key, id = books.current) {
+  return id === FIRST_BOOK ? key : `${key}.${id}`;
+}
+
+function openBookEntry() {
+  return books.books.find((entry) => entry.id === books.current);
+}
+
+// The first book has no name until it's given one.
+function bookName(entry) {
+  return entry.name || t("bookDefaultName");
+}
+
+// The saved list of books, or just the first book if there's none (or it's damaged).
+function loadBookList() {
+  const onlyFirst = { current: FIRST_BOOK, books: [{ id: FIRST_BOOK, name: "" }] };
+  let data;
+  try {
+    data = JSON.parse(window.localStorage.getItem(BOOKS_KEY));
+  } catch {
+    return onlyFirst;
+  }
+  const list = Array.isArray(data?.books) ? data.books : [];
+  const valid = list.length && list.every((entry) => /^[\w-]+$/.test(entry?.id ?? "") && typeof entry.name === "string");
+  if (!valid || new Set(list.map((entry) => entry.id)).size !== list.length) {
+    return onlyFirst;
+  }
+  const kept = list.map(({ id, name }) => ({ id, name }));
+  return { current: kept.some((entry) => entry.id === data.current) ? data.current : kept[0].id, books: kept };
+}
+
+function saveBookList(next) {
+  try {
+    window.localStorage.setItem(BOOKS_KEY, JSON.stringify(next));
+  } catch {
+    showToast(t("saveFailed"));
+    return false;
+  }
+  books = next;
+  return true;
+}
+
+// Reads the open book. An unreadable one is kept aside instead of overwritten.
+function loadOpenBook() {
+  const loaded = loadBook(window.localStorage, bookKey());
+  book = loaded.book;
+  savedText = loaded.savedText;
+  if (loaded.unreadable !== null) {
+    window.localStorage.setItem(`tallyup.unreadable.${Date.now()}`, loaded.unreadable);
+    showBanner(t("loadProblem"));
+  }
+}
+
+// Shows the book that's now current, in the language that was in use: the
+// language is shared by all books, the main currency isn't.
+function showOpenBook(lang, message) {
+  try {
+    loadOpenBook();
+  } catch {
+    book = emptyBook();
+    showBanner(t("saveFailed"));
+  }
+  stale = false;
+  undoSteps = [];
+  search = null;
+  viewingMemberId = null;
+  resultsRange = { from: "", to: "" };
+  if (book.settings.lang !== lang) {
+    commit({ ...book, settings: { ...book.settings, lang } });
+  }
+  render();
+  showToast(message);
+  document.getElementById("book-select")?.focus();
+}
+
+function switchBook(id) {
+  const lang = book.settings.lang;
+  if (saveBookList({ ...books, current: id })) {
+    showOpenBook(lang, t("bookSwitched", { name: bookName(openBookEntry()) }));
+  }
+}
+
+// Why a book name can't be used, or null. exceptId: the book being renamed.
+function bookNameProblem(name, exceptId = null) {
+  if (!name) {
+    return t("nameEmpty");
+  }
+  const taken = books.books.some((entry) => entry.id !== exceptId && bookName(entry).toLocaleLowerCase() === name.toLocaleLowerCase());
+  return taken ? t("bookNameTaken") : null;
+}
+
+function showFormError(error, input, message) {
+  error.textContent = message;
+  error.hidden = false;
+  input.focus();
+}
+
+// A new, empty book with the open book's language and main currency.
+function createBook(event, input, error) {
+  event.preventDefault();
+  const name = input.value.trim();
+  const problem = bookNameProblem(name);
+  if (problem) {
+    showFormError(error, input, problem);
+    return;
+  }
+  const id = createId();
+  const lang = book.settings.lang;
+  const fresh = { ...emptyBook(), settings: { lang, currency: book.settings.currency } };
+  try {
+    window.localStorage.setItem(bookKey(id), JSON.stringify(fresh));
+  } catch {
+    showFormError(error, input, t("saveFailed"));
+    return;
+  }
+  if (!saveBookList({ current: id, books: [...books.books, { id, name }] })) {
+    deviceSet(bookKey(id), null);
+    return;
+  }
+  showOpenBook(lang, t("bookCreated", { name }));
+}
+
+function renameBook(event, input, error) {
+  event.preventDefault();
+  const name = input.value.trim();
+  const problem = bookNameProblem(name, books.current);
+  if (problem) {
+    showFormError(error, input, problem);
+    return;
+  }
+  if (saveBookList({ ...books, books: books.books.map((entry) => (entry.id === books.current ? { ...entry, name } : entry)) })) {
+    render();
+    showToast(t("saved"));
+    document.getElementById("book-name")?.focus();
+  }
+}
+
+// Deletes the open book for good (Undo works within one book only), after
+// saying what's in it. The last book can't be deleted.
+function deleteBook() {
+  const entry = openBookEntry();
+  if (books.books.length < 2) {
+    return;
+  }
+  const question = t("bookDeleteConfirm", { name: bookName(entry), members: book.members.length, records: book.records.length });
+  if (!window.confirm(question)) {
+    return;
+  }
+  const lang = book.settings.lang;
+  const remaining = books.books.filter((other) => other.id !== entry.id);
+  if (!saveBookList({ current: remaining[0].id, books: remaining })) {
+    return;
+  }
+  for (const key of [bookKey(entry.id), perBook(ME_KEY, entry.id), perBook(BACKUP_TIME_KEY, entry.id), perBook(BACKUP_RECORDS_KEY, entry.id)]) {
+    deviceSet(key, null);
+  }
+  showOpenBook(lang, t("bookDeleted", { name: bookName(entry) }));
+}
+
 // Lets the app open without internet (see sw.js). Only on a real web address:
 // the test pages load the app from text, where there's nothing to install.
 function keepFilesForOffline() {
@@ -197,7 +365,7 @@ function commit(nextBook, { message = null, undoMessage = null, keepUndo = false
   }
   let current;
   try {
-    current = window.localStorage.getItem(STORAGE_KEY);
+    current = window.localStorage.getItem(bookKey());
   } catch {
     showBanner(t("saveFailed"));
     return false;
@@ -209,7 +377,7 @@ function commit(nextBook, { message = null, undoMessage = null, keepUndo = false
   }
   const text = JSON.stringify(nextBook);
   try {
-    window.localStorage.setItem(STORAGE_KEY, text);
+    window.localStorage.setItem(bookKey(), text);
   } catch {
     showBanner(t("saveFailed"));
     showToast(t("saveFailed"));
@@ -410,6 +578,10 @@ function render() {
   document.title = t("appName");
   document.getElementById("app-name").textContent = t("appName");
   document.getElementById("tagline").textContent = t("tagline");
+  // With several books, always say which one is open.
+  const bookLine = document.getElementById("current-book");
+  bookLine.hidden = books.books.length < 2;
+  bookLine.textContent = t("currentBook", { name: bookName(openBookEntry()) });
   for (const button of document.querySelectorAll("#tabs [data-tab]")) {
     const key = { records: "tabRecords", settle: "tabSettle", people: "tabPeople", more: "tabMore" }[button.dataset.tab];
     button.textContent = t(key);
@@ -620,7 +792,7 @@ function backupReminder() {
     return null;
   }
   const started = lastBackupTime();
-  const backedUpRecords = deviceGet(BACKUP_RECORDS_KEY);
+  const backedUpRecords = deviceGet(perBook(BACKUP_RECORDS_KEY));
   if (started && (Date.now() - started.getTime() <= BACKUP_REMINDER_MS || backedUpRecords === recordsFingerprint(book.records))) {
     return null;
   }
@@ -1567,12 +1739,12 @@ function renderTotals() {
 
 // The member chosen as "me" on More, or null if none (or they're gone).
 function meId() {
-  const id = deviceGet(ME_KEY);
+  const id = deviceGet(perBook(ME_KEY));
   return book.members.some((member) => member.id === id) ? id : null;
 }
 
 function changeMe(id) {
-  if (!deviceSet(ME_KEY, id || null)) {
+  if (!deviceSet(perBook(ME_KEY), id || null)) {
     showToast(t("meNotKept"));
   }
 }
@@ -2178,6 +2350,7 @@ function renderMore() {
   });
   const restoreInput = h("input", { type: "file", id: "restore-input", accept: ".json,application/json", onchange: previewRestore });
   return [
+    renderBooks(),
     h(
       "section",
       { class: "card" },
@@ -2245,6 +2418,43 @@ function renderMore() {
   ];
 }
 
+// Switch, rename, add and delete books.
+function renderBooks() {
+  const renameError = h("p", { class: "form-error", id: "book-name-error", role: "alert", hidden: true });
+  const newError = h("p", { class: "form-error", id: "book-new-error", role: "alert", hidden: true });
+  const nameInput = h("input", { id: "book-name", autocomplete: "off", maxlength: "40", value: bookName(openBookEntry()), oninput: () => (renameError.hidden = true) });
+  const newInput = h("input", { id: "book-new-name", autocomplete: "off", maxlength: "40", placeholder: t("bookNewPlaceholder"), oninput: () => (newError.hidden = true) });
+  return h(
+    "section",
+    { class: "card", "aria-labelledby": "books-heading" },
+    h("h2", { id: "books-heading", text: t("booksTitle") }),
+    h("p", { class: "hint", text: t("booksHint") }),
+    h("label", { for: "book-select", text: t("bookCurrent") }),
+    h(
+      "select",
+      { id: "book-select", onchange: (event) => switchBook(event.target.value) },
+      books.books.map((entry) => h("option", { value: entry.id, text: bookName(entry), selected: entry.id === books.current })),
+    ),
+    h(
+      "form",
+      { id: "book-rename-form", novalidate: true, onsubmit: (event) => renameBook(event, nameInput, renameError) },
+      h("label", { for: "book-name", text: t("bookName") }),
+      h("div", { class: "inline-form" }, nameInput, h("button", { type: "submit", class: "button-secondary", id: "book-rename", text: t("save") })),
+      renameError,
+    ),
+    h(
+      "form",
+      { id: "book-new-form", novalidate: true, onsubmit: (event) => createBook(event, newInput, newError) },
+      h("label", { for: "book-new-name", text: t("bookNew") }),
+      h("div", { class: "inline-form" }, newInput, h("button", { type: "submit", class: "button-primary", id: "book-create", text: t("bookCreate") })),
+      newError,
+    ),
+    books.books.length > 1
+      ? h("button", { type: "button", class: "button-secondary button-danger", id: "book-delete", text: t("bookDelete"), onclick: deleteBook })
+      : h("p", { class: "hint", text: t("bookOnlyOne") }),
+  );
+}
+
 function currentTheme() {
   return document.documentElement.dataset.theme ?? "system";
 }
@@ -2283,7 +2493,9 @@ function saveFile(name, text, type) {
 // Browsers don't tell a page whether the file was then saved, so the status
 // says "download started", never "saved".
 function downloadBackup() {
-  const file = `tallyup-backup-${localDateKey(new Date())}.json`;
+  // With several books, the file says which one it is.
+  const which = books.books.length > 1 ? `${bookName(openBookEntry()).replace(/[\\/:*?"<>|\s]+/g, "-")}-` : "";
+  const file = `tallyup-backup-${which}${localDateKey(new Date())}.json`;
   try {
     saveFile(file, JSON.stringify(buildBackup(book), null, 2), "application/json");
   } catch {
@@ -2291,7 +2503,7 @@ function downloadBackup() {
     return;
   }
   // The download has started either way; only the time may not be kept.
-  const timeKept = deviceSet(BACKUP_RECORDS_KEY, recordsFingerprint(book.records)) && deviceSet(BACKUP_TIME_KEY, new Date().toISOString());
+  const timeKept = deviceSet(perBook(BACKUP_RECORDS_KEY), recordsFingerprint(book.records)) && deviceSet(perBook(BACKUP_TIME_KEY), new Date().toISOString());
   const status = document.getElementById("backup-status");
   if (status) {
     status.textContent = backupStatusText();
@@ -2354,7 +2566,7 @@ function backupStatusText() {
 
 // When a backup download last started in this browser, or null if unknown.
 function lastBackupTime() {
-  const started = new Date(deviceGet(BACKUP_TIME_KEY) ?? "");
+  const started = new Date(deviceGet(perBook(BACKUP_TIME_KEY)) ?? "");
   return Number.isNaN(started.getTime()) ? null : started;
 }
 

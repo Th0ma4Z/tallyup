@@ -117,6 +117,13 @@ h3 {
   color: var(--muted);
 }
 
+.current-book {
+  margin: -8px 0 14px;
+  font-weight: 600;
+  color: var(--primary);
+  overflow-wrap: anywhere;
+}
+
 main:focus {
   outline: none;
 }
@@ -412,7 +419,8 @@ button {
   overflow-wrap: anywhere;
 }
 
-.add-member {
+.add-member,
+.inline-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;

@@ -570,10 +570,11 @@ export function buildBackup(book, exportedAt = new Date()) {
   };
 }
 
-// Reads the saved book; anything unreadable starts a fresh one, and the
-// unreadable text is returned so it can be kept rather than overwritten.
-export function loadBook(storage) {
-  const text = storage.getItem(STORAGE_KEY);
+// Reads a saved book (the first one is at STORAGE_KEY); anything unreadable
+// starts a fresh one, and the unreadable text is returned so it can be kept
+// rather than overwritten.
+export function loadBook(storage, key = STORAGE_KEY) {
+  const text = storage.getItem(key);
   if (text === null) {
     return { book: emptyBook(), savedText: null, unreadable: null };
   }
