@@ -1082,6 +1082,10 @@ function renderRecord(record, { showDate = false } = {}) {
         : isPending(record)
           ? h("button", { type: "button", class: "button-secondary fill-result", text: t("fillResult"), "aria-label": `${t("fillResult")} ${typeName(record.type)}`, onclick: () => editRecord(record) })
           : h("button", { type: "button", class: "button-secondary", text: t("edit"), "aria-label": `${t("edit")} ${typeName(record.type)}`, onclick: () => editRecord(record) }),
+      // Only for the kinds this book keeps.
+      bookTypes(book.settings).includes(record.type)
+        ? h("button", { type: "button", class: "button-secondary copy-record", text: t("copyRecord"), "aria-label": `${t("copyRecord")} ${typeName(record.type)}`, onclick: () => copyRecord(record) })
+        : null,
       h("button", { type: "button", class: "button-secondary button-danger", text: t("delete"), "aria-label": `${t("delete")} ${typeName(record.type)}`, onclick: () => deleteRecord(record) }),
     ),
   );
@@ -1129,6 +1133,19 @@ function editRecord(record) {
     choice?.scrollIntoView({ block: "center" });
     choice?.focus();
   }
+}
+
+// "Record again": a new record filled in like this one, dated today. A card
+// game keeps its players and point value but not the amounts, which change
+// every game; a bet starts waiting for its own result.
+function copyRecord(record) {
+  const template =
+    record.type === "card"
+      ? { ...record, amounts: Object.fromEntries(Object.keys(record.amounts).map((id) => [id, undefined])) }
+      : record.type === "bet"
+        ? { ...record, result: "pending", cashout: undefined }
+        : record;
+  openRecordDialog(record.type, null, null, template);
 }
 
 function deleteRecord(record) {
@@ -1238,8 +1255,10 @@ function transferText(transfer) {
 // ----- Record form -----
 
 // `next` is the card game just saved with "save, add another": the new form
-// keeps its currency and says how many games that day has.
-function openRecordDialog(type, existing = null, next = null) {
+// keeps its currency and says how many games that day has. `copy` fills in a
+// new record like an earlier one (see copyRecord), dated today.
+function openRecordDialog(type, existing = null, next = null, copy = null) {
+  const prefill = existing ?? copy;
   recordType = type;
   editingRecord = existing;
   const titleKey = existing ? "editRecord" : { card: "newCard", bet: "newBet", split: "newSplit" }[type];
@@ -1250,9 +1269,12 @@ function openRecordDialog(type, existing = null, next = null) {
   saveNext.hidden = type !== "card" || Boolean(existing);
   document.getElementById("record-cancel").textContent = t("cancel");
   recordError.hidden = true;
-  const date = existing?.date ?? selectedDate;
-  const currency = existing?.currency ?? next?.currency ?? book.settings.currency;
+  const date = existing?.date ?? (copy ? localDateKey(new Date()) : selectedDate);
+  const currency = prefill?.currency ?? next?.currency ?? book.settings.currency;
   const fields = [];
+  if (copy) {
+    fields.push(h("p", { class: "saved-note", id: "copied-note", role: "status", text: t(type === "card" ? "copiedCardNote" : "copiedNote", { date: longDate(copy.date) }) }));
+  }
   if (next) {
     const games = book.records.filter((record) => record.type === "card" && record.date === next.date).length;
     fields.push(h("p", { class: "saved-note", id: "saved-note", role: "status", text: t("savedGameCount", { n: games }) }));
@@ -1261,14 +1283,14 @@ function openRecordDialog(type, existing = null, next = null) {
     field("date", t("date"), h("input", { type: "date", id: "f-date", name: "date", value: date, required: true })),
     field("currency", t("currency"), currencySelect("f-currency", "currency", currency)),
   );
-  fields.push(...{ card: cardFields, bet: betFields, split: splitFields }[type](existing));
+  fields.push(...{ card: cardFields, bet: betFields, split: splitFields }[type](prefill));
   fields.push(h("p", { id: "live-note", class: "live-note", "aria-live": "polite" }));
   if (type === "card") {
     fields.push(h("p", { class: "hint points-preview", id: "points-preview", "aria-live": "polite" }));
     fields.push(h("button", { type: "button", class: "button-secondary fill-last", id: "fill-last", hidden: true, onclick: fillLastPlayer }));
   }
   fields.push(
-    field("note", t("noteOptional"), h("input", { id: "f-note", name: "note", autocomplete: "off", maxlength: "200", value: existing?.note ?? "" })),
+    field("note", t("noteOptional"), h("input", { id: "f-note", name: "note", autocomplete: "off", maxlength: "200", value: prefill?.note ?? "" })),
   );
   recordFields.replaceChildren(...fields);
   updateLivePreview();

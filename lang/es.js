@@ -28,6 +28,7 @@ export default {
   typeBet: "Apuesta",
   typeSplit: "Gasto",
   edit: "Editar",
+  copyRecord: "Repetir",
   delete: "Borrar",
   settledBadge: "Saldado",
   deleteConfirm: "¿Borrar este registro?",
@@ -136,6 +137,8 @@ export default {
   save: "Guardar",
   saveAndNext: "Guardar y anotar otra",
   savedGameCount: "Guardado. Ya van {n} partidas de cartas este día; rellena la siguiente.",
+  copiedNote: "Rellenado como el del {date}, con fecha de hoy. Cambia lo que sea distinto y guarda.",
+  copiedCardNote: "Rellenado con los jugadores del {date}, con fecha de hoy. Escribe los importes de esta partida.",
   cancel: "Cancelar",
   choose: "Elige",
 

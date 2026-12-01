@@ -28,6 +28,7 @@ export default {
   typeBet: "賭球",
   typeSplit: "AA 均分",
   edit: "修改",
+  copyRecord: "再記一筆",
   delete: "刪除",
   settledBadge: "已結清",
   deleteConfirm: "刪除這筆紀錄？",
@@ -136,6 +137,8 @@ export default {
   save: "儲存",
   saveAndNext: "儲存，再記一局",
   savedGameCount: "已儲存。這一天已記 {n} 局牌，接著填下一局。",
+  copiedNote: "已照 {date} 那筆填好，日期是今天。改一改就能儲存。",
+  copiedCardNote: "已照 {date} 那局填好了人，日期是今天。輸贏請重新填。",
   cancel: "取消",
   choose: "請選擇",
 

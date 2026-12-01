@@ -28,6 +28,7 @@ export default {
   typeBet: "Wette",
   typeSplit: "Geteilt",
   edit: "Ändern",
+  copyRecord: "Nochmal",
   delete: "Löschen",
   settledBadge: "Beglichen",
   deleteConfirm: "Diesen Eintrag löschen?",
@@ -136,6 +137,8 @@ export default {
   save: "Speichern",
   saveAndNext: "Speichern, nächstes Spiel",
   savedGameCount: "Gespeichert. Bisher {n} Kartenspiele an diesem Tag; trag das nächste ein.",
+  copiedNote: "Ausgefüllt wie der Eintrag vom {date}, mit dem heutigen Datum. Ändere, was anders ist, und speichere.",
+  copiedCardNote: "Ausgefüllt mit den Leuten vom {date}, mit dem heutigen Datum. Trag die Beträge dieses Spiels ein.",
   cancel: "Abbrechen",
   choose: "Auswählen",
 

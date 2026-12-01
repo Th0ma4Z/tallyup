@@ -28,6 +28,7 @@ export default {
   typeBet: "賭け",
   typeSplit: "割り勘",
   edit: "編集",
+  copyRecord: "もう一度",
   delete: "削除",
   settledBadge: "精算済み",
   deleteConfirm: "この記録を削除しますか？",
@@ -136,6 +137,8 @@ export default {
   save: "保存",
   saveAndNext: "保存して次のゲームへ",
   savedGameCount: "保存しました。この日のカードゲームは {n} 件です。続けて次を入力してください。",
+  copiedNote: "{date} の記録と同じ内容を入れました。日付は今日です。違うところだけ直して保存してください。",
+  copiedCardNote: "{date} と同じメンバーを入れました。日付は今日です。今回の金額を入力してください。",
   cancel: "キャンセル",
   choose: "選んでください",
 

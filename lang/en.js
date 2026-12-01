@@ -28,6 +28,7 @@ export default {
   typeBet: "Bet",
   typeSplit: "Split",
   edit: "Edit",
+  copyRecord: "Again",
   delete: "Delete",
   settledBadge: "Settled",
   deleteConfirm: "Delete this record?",
@@ -136,6 +137,8 @@ export default {
   save: "Save",
   saveAndNext: "Save, add another game",
   savedGameCount: "Saved. {n} card games on this day so far; fill in the next one.",
+  copiedNote: "Filled in like the one from {date}, dated today. Change what's different and save.",
+  copiedCardNote: "Filled in with the players from {date}, dated today. Enter this game's amounts.",
   cancel: "Cancel",
   choose: "Choose",
 

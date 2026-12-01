@@ -28,6 +28,7 @@ export default {
   typeBet: "Pari",
   typeSplit: "Partage",
   edit: "Modifier",
+  copyRecord: "Refaire",
   delete: "Supprimer",
   settledBadge: "Réglé",
   deleteConfirm: "Supprimer cette entrée ?",
@@ -136,6 +137,8 @@ export default {
   save: "Enregistrer",
   saveAndNext: "Enregistrer et noter la suivante",
   savedGameCount: "Enregistré. {n} parties de cartes ce jour-là pour l'instant ; remplis la suivante.",
+  copiedNote: "Rempli comme celui du {date}, daté d'aujourd'hui. Change ce qui diffère et enregistre.",
+  copiedCardNote: "Rempli avec les joueurs du {date}, daté d'aujourd'hui. Note les montants de cette partie.",
   cancel: "Annuler",
   choose: "Choisir",
 

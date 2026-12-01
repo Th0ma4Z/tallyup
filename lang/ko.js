@@ -28,6 +28,7 @@ export default {
   typeBet: "내기",
   typeSplit: "더치페이",
   edit: "수정",
+  copyRecord: "다시 기록",
   delete: "삭제",
   settledBadge: "정산 완료",
   deleteConfirm: "이 기록을 삭제할까요?",
@@ -136,6 +137,8 @@ export default {
   save: "저장",
   saveAndNext: "저장하고 한 판 더",
   savedGameCount: "저장했어요. 이날 카드 게임은 {n}판이에요. 이어서 다음 판을 입력하세요.",
+  copiedNote: "{date} 기록대로 채웠어요. 날짜는 오늘이에요. 다른 부분만 고쳐서 저장하세요.",
+  copiedCardNote: "{date} 게임의 사람들로 채웠어요. 날짜는 오늘이에요. 이번 게임 금액을 입력하세요.",
   cancel: "취소",
   choose: "선택하세요",
 
