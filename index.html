@@ -7,7 +7,7 @@
     <title>TallyUp 记账本</title>
     <meta name="apple-mobile-web-app-title" content="TallyUp" />
     <!-- deploy.sh replaces "local" with the commit it publishes. -->
-    <meta name="tallyup-version" content="9be2ca8" />
+    <meta name="tallyup-version" content="f868621" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
@@ -30,8 +30,12 @@
     <header class="app-header">
       <h1 id="app-name">TallyUp 记账本</h1>
       <p id="tagline" class="tagline"></p>
-      <!-- Which book is open, shown once there's more than one. -->
-      <p id="current-book" class="current-book" hidden></p>
+      <!-- Which book is open, and a way to start a new one, on every tab. -->
+      <div class="book-bar">
+        <label for="book-bar-select" id="book-bar-label"></label>
+        <select id="book-bar-select"></select>
+        <button type="button" class="button-secondary" id="book-bar-new"></button>
+      </div>
     </header>
 
     <div class="banners">
@@ -76,6 +80,20 @@
         <button type="button" class="button-primary" id="impact-confirm"></button>
         <button type="button" class="button-secondary" id="impact-cancel"></button>
       </div>
+    </dialog>
+
+    <dialog id="book-dialog" aria-labelledby="book-dialog-title">
+      <form id="book-dialog-form" novalidate>
+        <h2 id="book-dialog-title"></h2>
+        <p id="book-dialog-hint" class="hint"></p>
+        <label for="book-dialog-name" id="book-dialog-label"></label>
+        <input id="book-dialog-name" autocomplete="off" maxlength="40" />
+        <p id="book-dialog-error" class="form-error" role="alert" hidden></p>
+        <div class="form-actions">
+          <button type="submit" class="button-primary" id="book-dialog-create"></button>
+          <button type="button" class="button-secondary" id="book-dialog-cancel"></button>
+        </div>
+      </form>
     </dialog>
 
     <dialog id="rename-dialog" aria-labelledby="rename-title">

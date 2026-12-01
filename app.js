@@ -73,6 +73,9 @@ const recordForm = document.getElementById("record-form");
 const recordFields = document.getElementById("record-fields");
 const recordError = document.getElementById("record-error");
 const renameDialog = document.getElementById("rename-dialog");
+const bookDialog = document.getElementById("book-dialog");
+const bookDialogName = document.getElementById("book-dialog-name");
+const bookDialogError = document.getElementById("book-dialog-error");
 const impactDialog = document.getElementById("impact-dialog");
 const renameInput = document.getElementById("rename-input");
 const renameError = document.getElementById("rename-error");
@@ -159,6 +162,11 @@ function start() {
   document.getElementById("record-cancel").addEventListener("click", () => recordDialog.close());
   document.getElementById("rename-form").addEventListener("submit", saveRename);
   document.getElementById("rename-cancel").addEventListener("click", () => renameDialog.close());
+  document.getElementById("book-bar-select").addEventListener("change", (event) => switchBook(event.target.value));
+  document.getElementById("book-bar-new").addEventListener("click", openBookDialog);
+  document.getElementById("book-dialog-form").addEventListener("submit", createBook);
+  document.getElementById("book-dialog-cancel").addEventListener("click", () => bookDialog.close());
+  bookDialogName.addEventListener("input", () => (bookDialogError.hidden = true));
   // Cancelling (or Esc) only closes the preview: nothing has been saved yet.
   document.getElementById("impact-cancel").addEventListener("click", () => impactDialog.close());
   document.getElementById("impact-confirm").addEventListener("click", () => {
@@ -269,7 +277,7 @@ function showOpenBook(lang, message) {
   }
   render();
   showToast(message);
-  document.getElementById("book-select")?.focus();
+  document.getElementById("book-bar-select").focus();
 }
 
 function switchBook(id) {
@@ -294,13 +302,25 @@ function showFormError(error, input, message) {
   input.focus();
 }
 
+function openBookDialog() {
+  document.getElementById("book-dialog-title").textContent = t("bookNew");
+  document.getElementById("book-dialog-hint").textContent = t("booksHint");
+  document.getElementById("book-dialog-label").textContent = t("bookName");
+  document.getElementById("book-dialog-create").textContent = t("bookCreate");
+  document.getElementById("book-dialog-cancel").textContent = t("cancel");
+  bookDialogName.placeholder = t("bookNewPlaceholder");
+  bookDialogName.value = "";
+  bookDialogError.hidden = true;
+  bookDialog.showModal();
+}
+
 // A new, empty book with the open book's language and main currency.
-function createBook(event, input, error) {
+function createBook(event) {
   event.preventDefault();
-  const name = input.value.trim();
+  const name = bookDialogName.value.trim();
   const problem = bookNameProblem(name);
   if (problem) {
-    showFormError(error, input, problem);
+    showFormError(bookDialogError, bookDialogName, problem);
     return;
   }
   const id = createId();
@@ -309,13 +329,14 @@ function createBook(event, input, error) {
   try {
     window.localStorage.setItem(bookKey(id), JSON.stringify(fresh));
   } catch {
-    showFormError(error, input, t("saveFailed"));
+    showFormError(bookDialogError, bookDialogName, t("saveFailed"));
     return;
   }
   if (!saveBookList({ current: id, books: [...books.books, { id, name }] })) {
     deviceSet(bookKey(id), null);
     return;
   }
+  bookDialog.close();
   showOpenBook(lang, t("bookCreated", { name }));
 }
 
@@ -608,10 +629,7 @@ function render() {
   document.title = t("appName");
   document.getElementById("app-name").textContent = t("appName");
   document.getElementById("tagline").textContent = t("tagline");
-  // With several books, always say which one is open.
-  const bookLine = document.getElementById("current-book");
-  bookLine.hidden = books.books.length < 2;
-  bookLine.textContent = t("currentBook", { name: bookName(openBookEntry()) });
+  renderBookBar();
   for (const button of document.querySelectorAll("#tabs [data-tab]")) {
     const key = { records: "tabRecords", settle: "tabSettle", people: "tabPeople", more: "tabMore" }[button.dataset.tab];
     button.textContent = t(key);
@@ -2449,35 +2467,30 @@ function renderMore() {
 }
 
 // Switch, rename, add and delete books.
+// The bar under the title: which book is open, and a button for a new one.
+function renderBookBar() {
+  document.getElementById("book-bar-label").textContent = t("booksTitle");
+  document.getElementById("book-bar-new").textContent = t("bookNewButton");
+  document
+    .getElementById("book-bar-select")
+    .replaceChildren(...books.books.map((entry) => h("option", { value: entry.id, text: bookName(entry), selected: entry.id === books.current })));
+}
+
+// Switching and making books is in the bar at the top; renaming and deleting are here.
 function renderBooks() {
   const renameError = h("p", { class: "form-error", id: "book-name-error", role: "alert", hidden: true });
-  const newError = h("p", { class: "form-error", id: "book-new-error", role: "alert", hidden: true });
   const nameInput = h("input", { id: "book-name", autocomplete: "off", maxlength: "40", value: bookName(openBookEntry()), oninput: () => (renameError.hidden = true) });
-  const newInput = h("input", { id: "book-new-name", autocomplete: "off", maxlength: "40", placeholder: t("bookNewPlaceholder"), oninput: () => (newError.hidden = true) });
   return h(
     "section",
     { class: "card", "aria-labelledby": "books-heading" },
     h("h2", { id: "books-heading", text: t("booksTitle") }),
-    h("p", { class: "hint", text: t("booksHint") }),
-    h("label", { for: "book-select", text: t("bookCurrent") }),
-    h(
-      "select",
-      { id: "book-select", onchange: (event) => switchBook(event.target.value) },
-      books.books.map((entry) => h("option", { value: entry.id, text: bookName(entry), selected: entry.id === books.current })),
-    ),
+    h("p", { class: "hint", text: `${t("booksHint")} ${t("booksWhere")}` }),
     h(
       "form",
       { id: "book-rename-form", novalidate: true, onsubmit: (event) => renameBook(event, nameInput, renameError) },
       h("label", { for: "book-name", text: t("bookName") }),
       h("div", { class: "inline-form" }, nameInput, h("button", { type: "submit", class: "button-secondary", id: "book-rename", text: t("save") })),
       renameError,
-    ),
-    h(
-      "form",
-      { id: "book-new-form", novalidate: true, onsubmit: (event) => createBook(event, newInput, newError) },
-      h("label", { for: "book-new-name", text: t("bookNew") }),
-      h("div", { class: "inline-form" }, newInput, h("button", { type: "submit", class: "button-primary", id: "book-create", text: t("bookCreate") })),
-      newError,
     ),
     books.books.length > 1
       ? h("button", { type: "button", class: "button-secondary button-danger", id: "book-delete", text: t("bookDelete"), onclick: deleteBook })
