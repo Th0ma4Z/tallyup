@@ -436,6 +436,51 @@ export function peopleIn(record) {
 }
 
 // Whether a member appears in any record, so deleting them would break it.
+// Moving a record into another book: each person in it is matched by name
+// (any case) with a member there, and anyone missing is added under the same
+// name. names maps this book's member ids to names; newId makes new ids.
+// Returns that book's members, the record as it is there, and who was added.
+export function moveRecordInto(record, names, target, newId) {
+  const members = [...target.members];
+  const idThere = new Map();
+  const added = [];
+  for (const id of peopleIn(record)) {
+    if (idThere.has(id)) {
+      continue;
+    }
+    const name = names.get(id);
+    let match = members.find((member) => member.name.toLocaleLowerCase() === name.toLocaleLowerCase());
+    if (!match) {
+      match = { id: newId(), name };
+      members.push(match);
+      added.push(name);
+    }
+    idThere.set(id, match.id);
+  }
+  const to = (id) => idThere.get(id);
+  const byPerson = (amounts) => Object.fromEntries(Object.entries(amounts).map(([id, amount]) => [to(id), amount]));
+  const moved = { ...record };
+  if (record.type === "card") {
+    moved.amounts = byPerson(record.amounts);
+  } else if (record.type === "bet") {
+    moved.bettorId = to(record.bettorId);
+    moved.holderId = to(record.holderId);
+  } else if (record.type === "payment") {
+    moved.fromId = to(record.fromId);
+    moved.toId = to(record.toId);
+  } else {
+    moved.payerId = to(record.payerId);
+    moved.participantIds = record.participantIds.map(to);
+    if (record.shares) {
+      moved.shares = byPerson(record.shares);
+    }
+  }
+  if (target.records.some((other) => other.id === record.id)) {
+    moved.id = newId();
+  }
+  return { members, record: moved, added };
+}
+
 export function memberIsUsed(memberId, records) {
   return records.some((record) => peopleIn(record).includes(memberId));
 }

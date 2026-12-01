@@ -19,6 +19,7 @@ import {
   memberIsUsed,
   memberStats,
   monthlyWinnings,
+  moveRecordInto,
   parseAmount,
   parseBackup,
   peopleIn,
@@ -1086,6 +1087,10 @@ function renderRecord(record, { showDate = false } = {}) {
       bookTypes(book.settings).includes(record.type)
         ? h("button", { type: "button", class: "button-secondary copy-record", text: t("copyRecord"), "aria-label": `${t("copyRecord")} ${typeName(record.type)}`, onclick: () => copyRecord(record) })
         : null,
+      // A payment belongs to the settling up in this book, so it stays.
+      books.books.length > 1 && record.type !== "payment"
+        ? h("button", { type: "button", class: "button-secondary move-record", text: t("moveRecord"), "aria-label": `${t("moveRecord")} ${typeName(record.type)}`, onclick: () => openMove(record) })
+        : null,
       h("button", { type: "button", class: "button-secondary button-danger", text: t("delete"), "aria-label": `${t("delete")} ${typeName(record.type)}`, onclick: () => deleteRecord(record) }),
     ),
   );
@@ -1148,6 +1153,75 @@ function copyRecord(record) {
   openRecordDialog(record.type, null, null, template);
 }
 
+// "Move to…": pick another book; the record leaves this one and is added
+// there, with anyone that book doesn't have yet.
+function openMove(record) {
+  const targets = books.books
+    .filter((entry) => entry.id !== books.current)
+    .map((entry) => ({ entry, target: readBook(entry.id) }))
+    .filter(({ target }) => target);
+  if (!targets.length) {
+    showToast(t("moveNoBook"));
+    return;
+  }
+  const select = h("select", { id: "move-target" }, targets.map(({ entry }) => h("option", { value: entry.id, text: bookName(entry) })));
+  const note = h("p", { class: "hint", id: "move-note", "aria-live": "polite" });
+  const describe = () => {
+    const { entry, target } = targets.find((option) => option.entry.id === select.value);
+    const { added } = moveRecordInto(record, memberNames(), target, createId);
+    note.textContent = added.length
+      ? t("moveAdds", { book: bookName(entry), names: added.join(t("listSeparator")) })
+      : t("moveAllThere", { book: bookName(entry) });
+  };
+  select.addEventListener("change", describe);
+  describe();
+  showConfirm(
+    t("moveTitle"),
+    [
+      h("label", { for: "move-target", text: t("moveTo") }),
+      select,
+      note,
+      peopleNearPayments(record, null) ? h("p", { class: "hint", id: "move-payments", text: t("movePayments") }) : null,
+      h("p", { class: "hint", text: t("moveNoUndo") }),
+    ],
+    t("moveConfirm"),
+    () => moveRecord(record, select.value),
+  );
+}
+
+function memberNames() {
+  return new Map(book.members.map((member) => [member.id, member.name]));
+}
+
+// Adds the record to the other book first, then takes it out of this one.
+// If this book can't be saved, the other book is put back as it was, so the
+// record is never in both or in neither.
+function moveRecord(record, targetId) {
+  const entry = books.books.find((other) => other.id === targetId);
+  const key = bookKey(targetId);
+  const target = readBook(targetId);
+  let before;
+  try {
+    before = window.localStorage.getItem(key);
+    const { members, record: moved } = moveRecordInto(record, memberNames(), target, createId);
+    window.localStorage.setItem(key, JSON.stringify({ ...target, members, records: [...target.records, moved] }));
+  } catch {
+    showToast(t("saveFailed"));
+    return;
+  }
+  if (!commit(withRecords(book.records.filter((other) => other.id !== record.id)), { message: t("moved", { book: bookName(entry) }) })) {
+    try {
+      if (before === null) {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, before);
+      }
+    } catch {
+      // Putting back the same or a smaller text only fails if storage is gone.
+    }
+  }
+}
+
 function deleteRecord(record) {
   const records = book.records.filter((other) => other.id !== record.id);
   const finish = () => {
@@ -1175,13 +1249,21 @@ function deleteRecord(record) {
 // payment is edited or deleted, the payments stay and the balances move; this
 // shows how, before anything is saved. Returns false (and shows nothing) when
 // no recorded payment is involved or nobody's balance changes.
-function showPaymentImpact(oldRecord, newRecord, nextRecords, onConfirm) {
+// The people in an AA, before and after a change, when an open payment
+// involves one of them; else null. Only then can changing or removing the AA
+// change what the payments leave owing.
+function peopleNearPayments(oldRecord, newRecord) {
   if (oldRecord.type !== "split") {
-    return false;
+    return null;
   }
   const people = new Set([oldRecord, newRecord].filter(Boolean).flatMap((record) => [record.payerId, ...record.participantIds]));
   const touchesPayment = book.records.some((record) => record.type === "payment" && !record.settled && (people.has(record.fromId) || people.has(record.toId)));
-  if (!touchesPayment) {
+  return touchesPayment ? people : null;
+}
+
+function showPaymentImpact(oldRecord, newRecord, nextRecords, onConfirm) {
+  const people = peopleNearPayments(oldRecord, newRecord);
+  if (!people) {
     return false;
   }
   const currency = book.settings.currency;
