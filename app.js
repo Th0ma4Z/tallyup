@@ -412,17 +412,28 @@ function renameBook(event, input, error) {
   }
 }
 
-// Deletes the open book for good (Undo works within one book only), after
-// saying what's in it. The last book can't be deleted.
+// Deletes the open book for good (Undo works within one book only). Its
+// backup is downloaded first, as an all-books file with just this book, so
+// restoring it adds the book back as it was; if that file can't be made,
+// nothing is deleted. Then it asks, saying what's in the book and the file's
+// name. The last book can't be deleted.
 function deleteBook() {
   const entry = openBookEntry();
   if (books.books.length < 2) {
     return;
   }
-  const question = t("bookDeleteConfirm", { name: bookName(entry), members: book.members.length, records: book.records.length });
-  if (!window.confirm(question)) {
+  const file = `tallyup-backup-deleted-${safeFileName(bookName(entry))}-${localDateKey(new Date())}.json`;
+  try {
+    saveFile(file, JSON.stringify(buildBooksBackup([{ name: entry.name, meId: meId(), book }]), null, 2), "application/json");
+  } catch {
+    showToast(t("bookDeleteBackupFailed"));
     return;
   }
+  const question = t("bookDeleteConfirm", { name: bookName(entry), members: book.members.length, records: book.records.length, file });
+  showConfirm(t("bookDeleteTitle"), [h("p", { id: "book-delete-question", text: question })], t("bookDelete"), () => finishDeleteBook(entry));
+}
+
+function finishDeleteBook(entry) {
   const lang = book.settings.lang;
   const remaining = loadBookList().books.filter((other) => other.id !== entry.id);
   if (!remaining.length || !saveBookList({ current: remaining[0].id, books: remaining })) {
@@ -2863,12 +2874,17 @@ function downloadAllBackup() {
   document.getElementById("download-all-button")?.focus();
 }
 
+// A book's name as part of a file name: no characters file systems refuse.
+function safeFileName(text) {
+  return text.replace(/[\\/:*?"<>|\s]+/g, "-");
+}
+
 // The time is recorded only once the file was made and its download started.
 // Browsers don't tell a page whether the file was then saved, so the status
 // says "download started", never "saved".
 function downloadBackup() {
   // With several books, the file says which one it is.
-  const which = books.books.length > 1 ? `${bookName(openBookEntry()).replace(/[\\/:*?"<>|\s]+/g, "-")}-` : "";
+  const which = books.books.length > 1 ? `${safeFileName(bookName(openBookEntry()))}-` : "";
   const file = `tallyup-backup-${which}${localDateKey(new Date())}.json`;
   try {
     saveFile(file, JSON.stringify(buildBackup(book), null, 2), "application/json");
