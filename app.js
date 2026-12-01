@@ -144,6 +144,17 @@ function start() {
       stale = true;
       render();
     }
+    // A book made, renamed or deleted in another window shows up here too.
+    if (event.key === BOOKS_KEY) {
+      const fresh = loadBookList();
+      if (fresh.books.some((entry) => entry.id === books.current)) {
+        books = { current: books.current, books: fresh.books };
+      } else {
+        // The open book was deleted there: say so, as for any change made elsewhere.
+        stale = true;
+      }
+      render();
+    }
   });
   recordForm.addEventListener("submit", saveRecordFromForm);
   // Price or odds fill in the max payout; typing in the payout itself is left alone.
@@ -225,6 +236,12 @@ function loadBookList() {
   return { current: kept.some((entry) => entry.id === data.current) ? data.current : kept[0].id, books: kept };
 }
 
+// Changes the saved list of books. The change is made to the list as it is in
+// storage right now, so a book made or renamed in another window isn't lost.
+function updateBookList(change) {
+  return saveBookList(change(loadBookList()));
+}
+
 function saveBookList(next) {
   try {
     window.localStorage.setItem(BOOKS_KEY, JSON.stringify(next));
@@ -285,7 +302,7 @@ function showOpenBook(lang, message) {
 
 function switchBook(id) {
   const lang = book.settings.lang;
-  if (saveBookList({ ...books, current: id })) {
+  if (updateBookList((list) => ({ ...list, current: id }))) {
     showOpenBook(lang, t("bookSwitched", { name: bookName(openBookEntry()) }));
   }
 }
@@ -370,7 +387,7 @@ function createBook(event) {
     showFormError(bookDialogError, bookDialogName, t("saveFailed"));
     return;
   }
-  if (!saveBookList({ current: id, books: [...books.books, { id, name }] })) {
+  if (!updateBookList((list) => ({ current: id, books: [...list.books, { id, name }] }))) {
     deviceSet(bookKey(id), null);
     return;
   }
@@ -386,7 +403,8 @@ function renameBook(event, input, error) {
     showFormError(error, input, problem);
     return;
   }
-  if (saveBookList({ ...books, books: books.books.map((entry) => (entry.id === books.current ? { ...entry, name } : entry)) })) {
+  const renamed = (list) => ({ current: books.current, books: list.books.map((entry) => (entry.id === books.current ? { ...entry, name } : entry)) });
+  if (updateBookList(renamed)) {
     render();
     showToast(t("saved"));
     document.getElementById("book-name")?.focus();
@@ -405,8 +423,8 @@ function deleteBook() {
     return;
   }
   const lang = book.settings.lang;
-  const remaining = books.books.filter((other) => other.id !== entry.id);
-  if (!saveBookList({ current: remaining[0].id, books: remaining })) {
+  const remaining = loadBookList().books.filter((other) => other.id !== entry.id);
+  if (!remaining.length || !saveBookList({ current: remaining[0].id, books: remaining })) {
     return;
   }
   for (const key of [bookKey(entry.id), perBook(ME_KEY, entry.id), perBook(BACKUP_TIME_KEY, entry.id), perBook(BACKUP_RECORDS_KEY, entry.id)]) {
@@ -782,7 +800,8 @@ function renderAddButtons() {
     );
     // On iPhone the home screen app starts empty even if Safari has records,
     // so say where they are instead of letting it look like they're lost.
-    if (isHomeScreenApp() && book.members.length === 0 && book.records.length === 0) {
+    // Only while there's just the one book: a new empty book isn't lost data.
+    if (isHomeScreenApp() && books.books.length === 1 && book.members.length === 0 && book.records.length === 0) {
       parts.push(
         h(
           "section",
@@ -2894,7 +2913,8 @@ function confirmRestore() {
   if (!pendingRestore) {
     return;
   }
-  const restored = { ...pendingRestore, settings: { ...book.settings, ...pendingRestore.settings } };
+  // The language is shared by every book, so a backup made in another one doesn't change it.
+  const restored = { ...pendingRestore, settings: { ...book.settings, ...pendingRestore.settings, lang: book.settings.lang } };
   pendingRestore = null;
   if (commit(restored, { message: t("restored"), undoMessage: t("restored") })) {
     document.getElementById("undo-button")?.focus();
