@@ -2459,6 +2459,7 @@ function renderMore() {
   const restoreInput = h("input", { type: "file", id: "restore-input", accept: ".json,application/json", onchange: previewRestore });
   return [
     renderBooks(),
+    renderOverview(),
     h(
       "section",
       { class: "card" },
@@ -2534,6 +2535,77 @@ function renderBookBar() {
   document
     .getElementById("book-bar-select")
     .replaceChildren(...books.books.map((entry) => h("option", { value: entry.id, text: bookName(entry), selected: entry.id === books.current })));
+}
+
+// Every book at a glance, once there's more than one: what "me" won overall
+// there and still gets or pays, in that book's own main currency (books can
+// differ, so there's no grand total). Tapping a book opens its settle page.
+function renderOverview() {
+  if (books.books.length < 2) {
+    return null;
+  }
+  return h(
+    "section",
+    { class: "card", id: "overview", "aria-labelledby": "overview-heading" },
+    h("h2", { id: "overview-heading", text: t("overviewTitle") }),
+    h("p", { class: "hint", text: t("overviewHint") }),
+    h("ul", { class: "day-list overview-list" }, books.books.map((entry) => h("li", { "data-book": entry.id }, overviewRow(entry)))),
+  );
+}
+
+// A book that isn't open, read from storage; null if it can't be read.
+function readBook(id) {
+  try {
+    const loaded = loadBook(window.localStorage, bookKey(id));
+    return loaded.unreadable === null ? loaded.book : null;
+  } catch {
+    return null;
+  }
+}
+
+function overviewRow(entry) {
+  const other = entry.id === books.current ? book : readBook(entry.id);
+  const me = other?.members.find((member) => member.id === deviceGet(perBook(ME_KEY, entry.id)));
+  const numbers = [];
+  if (!other) {
+    numbers.push(h("span", { class: "muted", text: t("overviewUnreadable") }));
+  } else if (!me) {
+    numbers.push(h("span", { class: "muted", text: t("overviewNoMe") }));
+  } else {
+    // The same sums as that book's settle page.
+    const currency = other.settings.currency;
+    const results = sumByMember(other.records, recordWinnings, currency, rates);
+    const plan = settlementPlan(other.records, currency, rates);
+    const won = results.totals[me.id] ?? 0;
+    const balance = plan.balances[me.id] ?? 0;
+    numbers.push(
+      h("span", { class: `overview-results ${amountClass(won)}`, text: t("overviewResults", { amount: signedMoney(won, currency) }) }),
+      h("span", {
+        class: "overview-balance",
+        text: balance >= 0.005 ? t("meOwed", { amount: money(balance, currency) }) : balance <= -0.005 ? t("meOwes", { amount: money(-balance, currency) }) : t("meEven"),
+      }),
+    );
+    const missing = [...new Set([...results.missing, ...plan.missing])];
+    if (missing.length) {
+      numbers.push(h("span", { class: "muted", text: t("missingRates", { list: missing.join(", ") }) }));
+    }
+  }
+  return h(
+    "button",
+    { type: "button", class: "overview-row", "aria-current": entry.id === books.current ? "true" : null, onclick: () => openBookSettle(entry.id) },
+    h("span", { class: "overview-book" }, h("strong", { text: bookName(entry) }), me ? h("span", { class: "muted", text: t("meTitle", { name: me.name }) }) : null),
+    h("span", { class: "overview-numbers" }, numbers),
+  );
+}
+
+function openBookSettle(id) {
+  tab = "settle";
+  if (id === books.current) {
+    render();
+    view.focus();
+    return;
+  }
+  switchBook(id);
 }
 
 // Switching and making books is in the bar at the top; renaming and deleting are here.

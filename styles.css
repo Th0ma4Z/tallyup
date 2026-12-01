@@ -407,8 +407,30 @@ button {
   color: var(--text);
 }
 
-.day-list button[aria-current="date"] {
+.day-list button[aria-current] {
   border: 2px solid var(--primary);
+}
+
+/* All books: the book's name on the left, its numbers on the right; when they
+   don't fit side by side (long names, German), the numbers go underneath. */
+.day-list .overview-row {
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 8px 12px;
+}
+
+.overview-book,
+.overview-numbers {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.overview-numbers {
+  margin-left: auto;
+  text-align: right;
 }
 
 .undo-bar {
