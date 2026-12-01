@@ -71,6 +71,19 @@
   display: none !important;
 }
 
+/* 大字 (More → Text size): every size is in rem, so a larger root makes all
+   text about a fifth bigger, and buttons and fields get taller to match. */
+html[data-size="large"] {
+  font-size: 118.75%;
+}
+
+html[data-size="large"] button,
+html[data-size="large"] select,
+html[data-size="large"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html[data-size="large"] .chip {
+  min-height: 52px;
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -301,6 +314,16 @@ button {
 
 .add-buttons[data-count="2"] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* In large text three buttons don't fit side by side (Spanish "+ Apuesta" was
+   cut off at 320px): two on top, the third full width below. */
+html[data-size="large"] .add-buttons[data-count="3"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+html[data-size="large"] .add-buttons[data-count="3"] button:last-child {
+  grid-column: 1 / -1;
 }
 
 .amount-list {

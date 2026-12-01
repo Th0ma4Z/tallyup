@@ -52,6 +52,8 @@ const BACKUP_REMINDER_MS = 7 * 86_400_000;
 // Light, dark or follow the system, per device (index.html applies it early).
 const THEME_KEY = "tallyup.theme";
 const THEME_LABELS = { system: "themeSystem", light: "themeLight", dark: "themeDark" };
+// Large text on this device (More → Text size): "large", or unset for normal.
+const TEXT_SIZE_KEY = "tallyup.textSize";
 // Which member is "me" on this device, for the settle page. Per device, since
 // each phone belongs to a different person.
 const ME_KEY = "tallyup.me";
@@ -2601,6 +2603,13 @@ function renderMore() {
         { id: "theme-select", onchange: (event) => changeTheme(event.target.value) },
         Object.entries(THEME_LABELS).map(([theme, label]) => h("option", { value: theme, text: t(label), selected: theme === currentTheme() })),
       ),
+      h("label", { for: "text-size-select", text: t("textSize") }),
+      h(
+        "select",
+        { id: "text-size-select", onchange: (event) => changeTextSize(event.target.value) },
+        h("option", { value: "normal", text: t("textNormal"), selected: !isLargeText() }),
+        h("option", { value: "large", text: t("textLarge"), selected: isLargeText() }),
+      ),
       h("label", { for: "me-select", text: t("meLabel") }),
       h(
         "select",
@@ -2841,6 +2850,23 @@ function changeTheme(theme) {
   }
   if (!deviceSet(THEME_KEY, chosen)) {
     showToast(t("themeNotKept"));
+  }
+}
+
+function isLargeText() {
+  return document.documentElement.dataset.size === "large";
+}
+
+// Like the theme: takes effect at once, and is kept for next time if storage allows.
+function changeTextSize(size) {
+  const large = size === "large";
+  if (large) {
+    document.documentElement.dataset.size = "large";
+  } else {
+    delete document.documentElement.dataset.size;
+  }
+  if (!deviceSet(TEXT_SIZE_KEY, large ? "large" : null)) {
+    showToast(t("textSizeNotKept"));
   }
 }
 

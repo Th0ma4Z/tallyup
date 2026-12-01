@@ -7,18 +7,22 @@
     <title>TallyUp 记账本</title>
     <meta name="apple-mobile-web-app-title" content="TallyUp" />
     <!-- deploy.sh replaces "local" with the commit it publishes. -->
-    <meta name="tallyup-version" content="a5d8c88" />
+    <meta name="tallyup-version" content="ee8a843" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="stylesheet" href="styles.css" />
     <script>
-      // Set light or dark from More → Appearance before the first paint, so a
-      // dark choice doesn't flash white on every launch. app.js does the rest.
+      // Set light or dark from More → Appearance, and large text, before the
+      // first paint, so neither flashes the default on every launch. app.js
+      // does the rest.
       try {
         const theme = window.localStorage.getItem("tallyup.theme");
         if (theme === "light" || theme === "dark") {
           document.documentElement.dataset.theme = theme;
+        }
+        if (window.localStorage.getItem("tallyup.textSize") === "large") {
+          document.documentElement.dataset.size = "large";
         }
       } catch {
         // Storage blocked: follow the system.
