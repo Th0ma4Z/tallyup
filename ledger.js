@@ -596,8 +596,9 @@ export function parseBackup(text) {
   return book ? { ok: true, book } : { ok: false, error: "backupDamaged" };
 }
 
-// A file with every book: { ok: true, books: [{ name, meId, book }] }, or
-// an error if any book in it is damaged, so nothing is restored by halves.
+// A file with every book: { ok: true, books: [{ name, meId, book }],
+// exportedAt } (exportedAt is null if the file's time can't be read), or an
+// error if any book in it is damaged, so nothing is restored by halves.
 function parseBooksBackup(data) {
   if (!Array.isArray(data.books) || !data.books.length) {
     return { ok: false, error: "backupDamaged" };
@@ -612,7 +613,8 @@ function parseBooksBackup(data) {
     const meId = book.members.some((member) => member.id === item.meId) ? item.meId : null;
     books.push({ name, meId, book });
   }
-  return { ok: true, books };
+  const exportedAt = typeof data.exportedAt === "string" && !Number.isNaN(Date.parse(data.exportedAt)) ? data.exportedAt : null;
+  return { ok: true, books, exportedAt };
 }
 
 // One book from a backup, checked record by record; null if anything is wrong.

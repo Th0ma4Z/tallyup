@@ -419,7 +419,7 @@ function renameBook(event, input, error) {
 // name. The last book can't be deleted.
 function deleteBook() {
   const entry = openBookEntry();
-  if (books.books.length < 2) {
+  if (books.books.length < 2 || changedElsewhere()) {
     return;
   }
   const file = `tallyup-backup-deleted-${safeFileName(bookName(entry))}-${localDateKey(new Date())}.json`;
@@ -462,6 +462,23 @@ function isHomeScreenApp() {
 }
 
 // ---------- Saving ----------
+
+// True, and the page asks to reload, when another window changed the open
+// book: anything done from this window's copy would undo that change.
+function changedElsewhere() {
+  let current = savedText;
+  try {
+    current = window.localStorage.getItem(bookKey());
+  } catch {
+    // Storage can't be read: saving will say so.
+  }
+  if (stale || current !== savedText) {
+    stale = true;
+    render();
+    return true;
+  }
+  return false;
+}
 
 // Saves the next version of the book. Refuses if another window changed it,
 // and keeps the previous version for Undo when undoMessage is given. Any
@@ -2844,13 +2861,14 @@ function saveFile(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-// Every book in one file, for moving to a new phone. A book that can't be
-// read is left out, and the message says so. Each book put in the file counts
-// as backed up for its reminder.
+// Every book in one file, for moving to a new phone. Each is read as it is in
+// storage now, the open one too, so a change made in another window is in it.
+// A book that can't be read is left out, and the message says so. Each book
+// put in the file counts as backed up for its reminder.
 function downloadAllBackup() {
   const entries = [];
   for (const entry of books.books) {
-    const kept = entry.id === books.current ? book : readBook(entry.id);
+    const kept = readBook(entry.id);
     if (kept) {
       const me = deviceGet(perBook(ME_KEY, entry.id));
       entries.push({ entry, name: entry.name, meId: kept.members.some((member) => member.id === me) ? me : null, book: kept });
@@ -2993,7 +3011,7 @@ async function previewRestore(event) {
     return;
   }
   if (result.books) {
-    previewBooksRestore(result.books, area);
+    previewBooksRestore(result, area);
     return;
   }
   pendingRestore = result.book;
@@ -3032,7 +3050,8 @@ function replacesEmptyBook() {
   return books.books.length === 1 && !book.members.length && !book.records.length && damagedText === null;
 }
 
-function previewBooksRestore(restoring, area) {
+function previewBooksRestore(result, area) {
+  const restoring = result.books;
   const records = restoring.reduce((sum, item) => sum + item.book.records.length, 0);
   const cancel = () => {
     area.replaceChildren();
@@ -3044,7 +3063,7 @@ function previewBooksRestore(restoring, area) {
     h(
       "div",
       { class: "form-actions" },
-      h("button", { type: "button", class: "button-primary", id: "restore-confirm", text: t("restoreBooksConfirm"), onclick: () => restoreBooks(restoring) }),
+      h("button", { type: "button", class: "button-primary", id: "restore-confirm", text: t("restoreBooksConfirm"), onclick: () => restoreBooks(result) }),
       h("button", { type: "button", class: "button-secondary", text: t("cancel"), onclick: cancel }),
     ),
   );
@@ -3066,27 +3085,35 @@ function freeBookName(name, list) {
 
 // Saves every book first and the list last. If anything can't be saved, the
 // books written so far are taken back out, so it's all or nothing.
-function restoreBooks(restoring) {
+// Each restored book counts as backed up when the file was made, since it's
+// just as it is in that file.
+function restoreBooks({ books: restoring, exportedAt }) {
+  if (changedElsewhere()) {
+    return;
+  }
   const lang = book.settings.lang;
-  const replacing = replacesEmptyBook();
   let list = loadBookList().books;
+  const replacing = list.length === 1 && replacesEmptyBook();
   const written = [];
+  const put = (key, value) => {
+    written.push({ key, before: window.localStorage.getItem(key) });
+    if (value === null) {
+      window.localStorage.removeItem(key);
+    } else {
+      window.localStorage.setItem(key, value);
+    }
+  };
   try {
     restoring.forEach((item, index) => {
       const reuse = replacing && index === 0;
       const id = reuse ? books.current : createId();
       const others = reuse ? [] : list;
       const name = freeBookName(item.name, others);
-      const key = bookKey(id);
-      written.push({ key, before: window.localStorage.getItem(key) });
       // The language is shared, so every restored book uses the one in use.
-      window.localStorage.setItem(key, JSON.stringify({ ...item.book, settings: { ...item.book.settings, lang } }));
-      written.push({ key: perBook(ME_KEY, id), before: window.localStorage.getItem(perBook(ME_KEY, id)) });
-      if (item.meId) {
-        window.localStorage.setItem(perBook(ME_KEY, id), item.meId);
-      } else {
-        window.localStorage.removeItem(perBook(ME_KEY, id));
-      }
+      put(bookKey(id), JSON.stringify({ ...item.book, settings: { ...item.book.settings, lang } }));
+      put(perBook(ME_KEY, id), item.meId);
+      put(perBook(BACKUP_RECORDS_KEY, id), exportedAt ? recordsFingerprint(item.book.records) : null);
+      put(perBook(BACKUP_TIME_KEY, id), exportedAt);
       list = reuse ? [{ id, name }] : [...list, { id, name }];
     });
     window.localStorage.setItem(BOOKS_KEY, JSON.stringify({ current: books.current, books: list }));
