@@ -3,6 +3,8 @@
 
 export const STORAGE_KEY = "tallyup.v1";
 const BACKUP_FORMAT = "tallyup-backup-1";
+// A file with every book in it (see buildBooksBackup).
+const BOOKS_BACKUP_FORMAT = "tallyup-books-1";
 const RECORD_TYPES = ["card", "bet", "split", "payment"];
 // "pending": recorded before the game, the result is filled in later.
 const BET_RESULTS = ["pending", "win", "lose", "cashout"];
@@ -574,9 +576,9 @@ export function filterRecords(records, members, { text = "", type = "", memberId
     .map(([record]) => record);
 }
 
-// Reads a backup file. Returns { ok: true, book } or { ok: false, error }
-// with a message key. Every record is checked, so a damaged file never
-// replaces good data.
+// Reads a backup file. Returns { ok: true, book } for one book, { ok: true,
+// books } for a file with every book, or { ok: false, error } with a message
+// key. Every record is checked, so a damaged file never replaces good data.
 export function parseBackup(text) {
   let data;
   try {
@@ -584,17 +586,45 @@ export function parseBackup(text) {
   } catch {
     return { ok: false, error: "backupNotJson" };
   }
+  if (data?.format === BOOKS_BACKUP_FORMAT) {
+    return parseBooksBackup(data);
+  }
   if (!data || data.format !== BACKUP_FORMAT || !data.book) {
     return { ok: false, error: "backupWrongFormat" };
   }
-  const { members, records, settings } = data.book;
-  if (!Array.isArray(members) || !Array.isArray(records)) {
+  const book = parseBookData(data.book);
+  return book ? { ok: true, book } : { ok: false, error: "backupDamaged" };
+}
+
+// A file with every book: { ok: true, books: [{ name, meId, book }] }, or
+// an error if any book in it is damaged, so nothing is restored by halves.
+function parseBooksBackup(data) {
+  if (!Array.isArray(data.books) || !data.books.length) {
     return { ok: false, error: "backupDamaged" };
+  }
+  const books = [];
+  for (const item of data.books) {
+    const book = item ? parseBookData(item.book) : null;
+    if (!book) {
+      return { ok: false, error: "backupDamaged" };
+    }
+    const name = typeof item.name === "string" ? item.name.trim().slice(0, 40) : "";
+    const meId = book.members.some((member) => member.id === item.meId) ? item.meId : null;
+    books.push({ name, meId, book });
+  }
+  return { ok: true, books };
+}
+
+// One book from a backup, checked record by record; null if anything is wrong.
+function parseBookData(data) {
+  const { members, records, settings } = data ?? {};
+  if (!Array.isArray(members) || !Array.isArray(records)) {
+    return null;
   }
   const membersOk = members.every((member) => typeof member?.id === "string" && typeof member.name === "string" && member.name.trim());
   const ids = new Set(members.map((member) => member?.id));
   if (!membersOk || ids.size !== members.length) {
-    return { ok: false, error: "backupDamaged" };
+    return null;
   }
   const recordsOk = records.every(
     (record) =>
@@ -604,7 +634,7 @@ export function parseBackup(text) {
       recordProblem(record, members) === null,
   );
   if (!recordsOk || new Set(records.map((record) => record.id)).size !== records.length) {
-    return { ok: false, error: "backupDamaged" };
+    return null;
   }
   const book = emptyBook();
   book.members = members.map(({ id, name }) => ({ id, name: name.trim() }));
@@ -619,7 +649,18 @@ export function parseBackup(text) {
   if (Array.isArray(settings?.types)) {
     book.settings.types = bookTypes(settings);
   }
-  return { ok: true, book };
+  return book;
+}
+
+// Every book in one file, in the order they're listed: entries are
+// { name, meId, book }, where meId is who "me" is in that book (or null).
+export function buildBooksBackup(entries, exportedAt = new Date()) {
+  return {
+    format: BOOKS_BACKUP_FORMAT,
+    app: "TallyUp",
+    exportedAt: exportedAt.toISOString(),
+    books: entries.map(({ name, meId, book }) => ({ name, meId, book: { members: book.members, records: book.records, settings: book.settings } })),
+  };
 }
 
 export function buildBackup(book, exportedAt = new Date()) {

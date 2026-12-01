@@ -5,6 +5,7 @@ import {
   BOOK_TYPES,
   bookTypes,
   buildBackup,
+  buildBooksBackup,
   cardTotal,
   commonAmounts,
   convert,
@@ -2613,6 +2614,16 @@ function renderMore() {
       h("p", { class: "backup-status", id: "backup-status", "aria-live": "polite", text: backupStatusText() }),
       h("p", { class: "backup-warning", id: "backup-warning", role: "alert", hidden: true, text: t("backupTimeNotSaved") }),
       h("button", { type: "button", class: "button-secondary", id: "download-button", text: t("download"), onclick: downloadBackup }),
+      books.books.length > 1
+        ? h("button", {
+            type: "button",
+            class: "button-secondary",
+            id: "download-all-button",
+            style: "margin-top:8px",
+            text: t("downloadAll", { n: books.books.length }),
+            onclick: downloadAllBackup,
+          })
+        : null,
       h("h3", { text: t("restoreTitle"), style: "margin-top:16px" }),
       h("label", { for: "restore-input", text: t("restoreChoose") }),
       restoreInput,
@@ -2767,6 +2778,36 @@ function saveFile(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+// Every book in one file, for moving to a new phone. A book that can't be
+// read is left out, and the message says so. Each book put in the file counts
+// as backed up for its reminder.
+function downloadAllBackup() {
+  const entries = [];
+  for (const entry of books.books) {
+    const kept = entry.id === books.current ? book : readBook(entry.id);
+    if (kept) {
+      const me = deviceGet(perBook(ME_KEY, entry.id));
+      entries.push({ entry, name: entry.name, meId: kept.members.some((member) => member.id === me) ? me : null, book: kept });
+    }
+  }
+  const file = `tallyup-backup-all-${localDateKey(new Date())}.json`;
+  try {
+    saveFile(file, JSON.stringify(buildBooksBackup(entries), null, 2), "application/json");
+  } catch {
+    showToast(t("backupFailed"));
+    return;
+  }
+  const now = new Date().toISOString();
+  for (const { entry, book: kept } of entries) {
+    deviceSet(perBook(BACKUP_RECORDS_KEY, entry.id), recordsFingerprint(kept.records));
+    deviceSet(perBook(BACKUP_TIME_KEY, entry.id), now);
+  }
+  render();
+  const left = books.books.length - entries.length;
+  showToast(left ? `${t("downloaded", { file })} ${t("backupAllSkipped", { n: left })}` : t("downloaded", { file }));
+  document.getElementById("download-all-button")?.focus();
+}
+
 // The time is recorded only once the file was made and its download started.
 // Browsers don't tell a page whether the file was then saved, so the status
 // says "download started", never "saved".
@@ -2880,6 +2921,10 @@ async function previewRestore(event) {
     area.replaceChildren(h("p", { class: "form-error", role: "alert", text: t(result.error) }));
     return;
   }
+  if (result.books) {
+    previewBooksRestore(result.books, area);
+    return;
+  }
   pendingRestore = result.book;
   area.replaceChildren(
     h("p", {
@@ -2907,6 +2952,82 @@ async function previewRestore(event) {
       }),
     ),
   );
+}
+
+// A file with every book: each one is added as a new book, and nothing here
+// changes, except that a lone book with nothing in it is replaced by the
+// first one (on a new phone, it's the empty book TallyUp starts with).
+function replacesEmptyBook() {
+  return books.books.length === 1 && !book.members.length && !book.records.length && damagedText === null;
+}
+
+function previewBooksRestore(restoring, area) {
+  const records = restoring.reduce((sum, item) => sum + item.book.records.length, 0);
+  const cancel = () => {
+    area.replaceChildren();
+    document.getElementById("restore-input").focus();
+  };
+  area.replaceChildren(
+    h("p", { role: "status", id: "restore-books-preview", text: t("restoreBooksPreview", { n: restoring.length, records }) }),
+    h("p", { class: "hint", text: t(replacesEmptyBook() ? "restoreBooksEmpty" : "restoreBooksAdd") }),
+    h(
+      "div",
+      { class: "form-actions" },
+      h("button", { type: "button", class: "button-primary", id: "restore-confirm", text: t("restoreBooksConfirm"), onclick: () => restoreBooks(restoring) }),
+      h("button", { type: "button", class: "button-secondary", text: t("cancel"), onclick: cancel }),
+    ),
+  );
+}
+
+// A name no other book has: "室友", else "室友 (2)", "室友 (3)" and so on.
+function freeBookName(name, list) {
+  const taken = new Set(list.map((entry) => bookName(entry).toLocaleLowerCase()));
+  const wanted = name || t("bookDefaultName");
+  if (!taken.has(wanted.toLocaleLowerCase())) {
+    return name;
+  }
+  let n = 2;
+  while (taken.has(`${wanted} (${n})`.toLocaleLowerCase())) {
+    n += 1;
+  }
+  return `${wanted} (${n})`;
+}
+
+// Saves every book first and the list last. If anything can't be saved, the
+// books written so far are taken back out, so it's all or nothing.
+function restoreBooks(restoring) {
+  const lang = book.settings.lang;
+  const replacing = replacesEmptyBook();
+  let list = loadBookList().books;
+  const written = [];
+  try {
+    restoring.forEach((item, index) => {
+      const reuse = replacing && index === 0;
+      const id = reuse ? books.current : createId();
+      const others = reuse ? [] : list;
+      const name = freeBookName(item.name, others);
+      const key = bookKey(id);
+      written.push({ key, before: window.localStorage.getItem(key) });
+      // The language is shared, so every restored book uses the one in use.
+      window.localStorage.setItem(key, JSON.stringify({ ...item.book, settings: { ...item.book.settings, lang } }));
+      written.push({ key: perBook(ME_KEY, id), before: window.localStorage.getItem(perBook(ME_KEY, id)) });
+      if (item.meId) {
+        window.localStorage.setItem(perBook(ME_KEY, id), item.meId);
+      } else {
+        window.localStorage.removeItem(perBook(ME_KEY, id));
+      }
+      list = reuse ? [{ id, name }] : [...list, { id, name }];
+    });
+    window.localStorage.setItem(BOOKS_KEY, JSON.stringify({ current: books.current, books: list }));
+  } catch {
+    for (const { key, before } of written.reverse()) {
+      deviceSet(key, before);
+    }
+    showToast(t("saveFailed"));
+    return;
+  }
+  books = { current: books.current, books: list };
+  showOpenBook(lang, t("booksRestored", { n: restoring.length }));
 }
 
 function confirmRestore() {
