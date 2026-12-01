@@ -7,6 +7,16 @@ const RECORD_TYPES = ["card", "bet", "split", "payment"];
 // "pending": recorded before the game, the result is filled in later.
 const BET_RESULTS = ["pending", "win", "lose", "cashout"];
 
+// The kinds of record a book can be set to keep, in the order their buttons show.
+export const BOOK_TYPES = ["card", "bet", "split"];
+
+// The kinds a book keeps: the ones chosen for it, or all of them for a book
+// (or backup) from before they could be chosen.
+export function bookTypes(settings) {
+  const chosen = Array.isArray(settings?.types) ? BOOK_TYPES.filter((type) => settings.types.includes(type)) : [];
+  return chosen.length ? chosen : BOOK_TYPES;
+}
+
 export function emptyBook() {
   return { members: [], records: [], settings: { lang: "zh", currency: "CNY" }, rates: null };
 }
@@ -560,6 +570,9 @@ export function parseBackup(text) {
   }
   if (isCurrencyCode(settings?.currency)) {
     book.settings.currency = settings.currency;
+  }
+  if (Array.isArray(settings?.types)) {
+    book.settings.types = bookTypes(settings);
   }
   return { ok: true, book };
 }

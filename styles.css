@@ -294,6 +294,15 @@ button {
   padding: 0 6px;
 }
 
+/* A book that keeps only one or two kinds of record has fewer, wider buttons. */
+.add-buttons[data-count="1"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.add-buttons[data-count="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .amount-list {
   list-style: none;
   margin: 0;

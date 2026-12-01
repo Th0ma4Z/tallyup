@@ -2,6 +2,8 @@
 
 import {
   betResult,
+  BOOK_TYPES,
+  bookTypes,
   buildBackup,
   cardTotal,
   commonAmounts,
@@ -311,10 +313,40 @@ function openBookDialog() {
   bookDialogName.placeholder = t("bookNewPlaceholder");
   bookDialogName.value = "";
   bookDialogError.hidden = true;
+  // A new book keeps every kind until some are unticked.
+  document.getElementById("book-dialog-types").replaceChildren(bookTypeChoices("new-type", BOOK_TYPES, () => (bookDialogError.hidden = true)));
   bookDialog.showModal();
 }
 
-// A new, empty book with the open book's language and main currency.
+// Checkboxes for the kinds of record a book keeps. idPrefix keeps ids unique.
+function bookTypeChoices(idPrefix, chosen, onchange) {
+  return h(
+    "fieldset",
+    { class: "choice-group book-types", onchange },
+    h("legend", { text: t("bookTypes") }),
+    BOOK_TYPES.map((type) =>
+      h("label", { class: "chip" }, h("input", { type: "checkbox", name: "book-type", value: type, id: `${idPrefix}-${type}`, checked: chosen.includes(type) }), h("span", { text: typeName(type) })),
+    ),
+  );
+}
+
+function checkedTypes(fieldset) {
+  return [...fieldset.querySelectorAll('input[name="book-type"]:checked')].map((input) => input.value);
+}
+
+// Ticking or unticking a kind on More saves at once; the last one stays ticked.
+function changeBookTypes(event) {
+  const types = checkedTypes(event.currentTarget);
+  if (!types.length) {
+    event.target.checked = true;
+    showToast(t("bookTypesNone"));
+    return;
+  }
+  changeSetting({ types }, event.target.id);
+}
+
+// A new, empty book with the open book's language and main currency, keeping
+// the kinds of record that were ticked.
 function createBook(event) {
   event.preventDefault();
   const name = bookDialogName.value.trim();
@@ -323,9 +355,14 @@ function createBook(event) {
     showFormError(bookDialogError, bookDialogName, problem);
     return;
   }
+  const types = checkedTypes(document.getElementById("book-dialog-types"));
+  if (!types.length) {
+    showFormError(bookDialogError, document.getElementById(`new-type-${BOOK_TYPES[0]}`), t("bookTypesNone"));
+    return;
+  }
   const id = createId();
   const lang = book.settings.lang;
-  const fresh = { ...emptyBook(), settings: { lang, currency: book.settings.currency } };
+  const fresh = { ...emptyBook(), settings: { lang, currency: book.settings.currency, types } };
   try {
     window.localStorage.setItem(bookKey(id), JSON.stringify(fresh));
   } catch {
@@ -755,13 +792,14 @@ function renderAddButtons() {
       );
     }
   } else {
+    // Only the kinds this book keeps.
+    const types = bookTypes(book.settings);
+    const labels = { card: "addCard", bet: "addBet", split: "addSplit" };
     parts.push(
       h(
         "div",
-        { class: "add-buttons card" },
-        h("button", { type: "button", class: "button-primary", id: "add-card", text: t("addCard"), onclick: () => openRecordDialog("card") }),
-        h("button", { type: "button", class: "button-primary", id: "add-bet", text: t("addBet"), onclick: () => openRecordDialog("bet") }),
-        h("button", { type: "button", class: "button-primary", id: "add-split", text: t("addSplit"), onclick: () => openRecordDialog("split") }),
+        { class: "add-buttons card", "data-count": types.length },
+        types.map((type) => h("button", { type: "button", class: "button-primary", id: `add-${type}`, text: t(labels[type]), onclick: () => openRecordDialog(type) })),
       ),
     );
   }
@@ -2492,6 +2530,8 @@ function renderBooks() {
       h("div", { class: "inline-form" }, nameInput, h("button", { type: "submit", class: "button-secondary", id: "book-rename", text: t("save") })),
       renameError,
     ),
+    bookTypeChoices("book-type", bookTypes(book.settings), changeBookTypes),
+    h("p", { class: "hint", text: t("bookTypesHint") }),
     books.books.length > 1
       ? h("button", { type: "button", class: "button-secondary button-danger", id: "book-delete", text: t("bookDelete"), onclick: deleteBook })
       : h("p", { class: "hint", text: t("bookOnlyOne") }),
