@@ -2649,6 +2649,60 @@ function renderBookBar() {
     .replaceChildren(...books.books.map((entry) => h("option", { value: entry.id, text: bookName(entry), selected: entry.id === books.current })));
 }
 
+// Up and Down for each book, once there's more than one. The book bar, the
+// overview and the all-books backup all follow this order.
+function renderBookOrder() {
+  if (books.books.length < 2) {
+    return null;
+  }
+  const last = books.books.length - 1;
+  return h(
+    "div",
+    { class: "book-order" },
+    h("h3", { id: "book-order-heading", text: t("bookOrder") }),
+    h("p", { class: "hint", text: t("bookOrderHint") }),
+    h(
+      "ul",
+      { class: "amount-list", "aria-labelledby": "book-order-heading" },
+      books.books.map((entry, index) => {
+        const name = bookName(entry);
+        return h(
+          "li",
+          { "data-book": entry.id },
+          h("span", { class: "name", text: name }),
+          h(
+            "span",
+            { class: "button-row" },
+            h("button", { type: "button", class: "button-secondary book-up", text: t("moveUp"), "aria-label": t("moveUpLabel", { name }), disabled: index === 0, onclick: () => moveBook(entry.id, -1) }),
+            h("button", { type: "button", class: "button-secondary book-down", text: t("moveDown"), "aria-label": t("moveDownLabel", { name }), disabled: index === last, onclick: () => moveBook(entry.id, 1) }),
+          ),
+        );
+      }),
+    ),
+  );
+}
+
+// Moves a book one place up (-1) or down (1), keeping the focus on it.
+function moveBook(id, step) {
+  const moved = (list) => {
+    const order = [...list.books];
+    const from = order.findIndex((entry) => entry.id === id);
+    const to = from + step;
+    if (from >= 0 && to >= 0 && to < order.length) {
+      [order[from], order[to]] = [order[to], order[from]];
+    }
+    return { current: books.current, books: order };
+  };
+  if (!updateBookList(moved)) {
+    return;
+  }
+  render();
+  const row = document.querySelector(`.book-order [data-book="${CSS.escape(id)}"]`);
+  // At the top or bottom now, that button is off, so the other one gets the focus.
+  const [same, other] = step < 0 ? [".book-up", ".book-down"] : [".book-down", ".book-up"];
+  (row?.querySelector(`${same}:not([disabled])`) ?? row?.querySelector(other))?.focus();
+}
+
 // Every book at a glance, once there's more than one: what "me" won overall
 // there and still gets or pays, in that book's own main currency (books can
 // differ, so there's no grand total). Tapping a book opens its settle page.
@@ -2738,6 +2792,7 @@ function renderBooks() {
     ),
     bookTypeChoices("book-type", bookTypes(book.settings), changeBookTypes),
     h("p", { class: "hint", text: t("bookTypesHint") }),
+    renderBookOrder(),
     books.books.length > 1
       ? h("button", { type: "button", class: "button-secondary button-danger", id: "book-delete", text: t("bookDelete"), onclick: deleteBook })
       : h("p", { class: "hint", text: t("bookOnlyOne") }),

@@ -419,6 +419,20 @@ button {
   padding: 8px 12px;
 }
 
+.book-order li {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.book-order .name {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.book-order .button-row {
+  margin-left: auto;
+}
+
 .overview-book,
 .overview-numbers {
   display: flex;
