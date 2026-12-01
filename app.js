@@ -81,8 +81,13 @@ let books = { current: FIRST_BOOK, books: [{ id: FIRST_BOOK, name: "" }] };
 let book;
 // The exact text last saved, to notice changes made in another window.
 let savedText = null;
+// The open book's saved text when it couldn't be read and there was no room
+// to keep a copy of it aside. Until a copy is kept, nothing is saved over it.
+let damagedText = null;
 let stale = false;
 let rates = null;
+// The rates being fetched right now, so two requests at once share one fetch.
+let ratesRequest = null;
 let tab = "records";
 let selectedDate = localDateKey(new Date());
 // The search on the Records tab ({ text, type, memberId }), or null for the day view.
@@ -225,10 +230,24 @@ function loadOpenBook() {
   const loaded = loadBook(window.localStorage, bookKey());
   book = loaded.book;
   savedText = loaded.savedText;
-  if (loaded.unreadable !== null) {
-    window.localStorage.setItem(`tallyup.unreadable.${Date.now()}`, loaded.unreadable);
-    showBanner(t("loadProblem"));
+  damagedText = loaded.unreadable;
+  if (damagedText !== null) {
+    showBanner(t(keepDamagedAside() ? "loadProblem" : "damagedNotKept"));
   }
+}
+
+// Keeps a copy of an unreadable book under its own name. False if there's no room.
+function keepDamagedAside() {
+  if (damagedText === null) {
+    return true;
+  }
+  try {
+    window.localStorage.setItem(`tallyup.unreadable.${Date.now()}`, damagedText);
+  } catch {
+    return false;
+  }
+  damagedText = null;
+  return true;
 }
 
 // Shows the book that's now current, in the language that was in use: the
@@ -373,6 +392,12 @@ function commit(nextBook, { message = null, undoMessage = null, keepUndo = false
   if (current !== savedText) {
     stale = true;
     render();
+    return false;
+  }
+  // Try again to keep the unreadable book aside before saving over it.
+  if (!keepDamagedAside()) {
+    showBanner(t("damagedNotKept"));
+    showToast(t("saveFailed"));
     return false;
   }
   const text = JSON.stringify(nextBook);
@@ -545,6 +570,15 @@ async function refreshRates({ quiet = false } = {}) {
   if (!quiet) {
     showToast(t("ratesUpdating"));
   }
+  ratesRequest ??= fetchRates().finally(() => (ratesRequest = null));
+  const ok = await ratesRequest;
+  if (!quiet) {
+    showToast(t(ok ? "ratesOk" : "ratesFailed"));
+  }
+}
+
+// Fetches today's rates and saves them. True if it worked.
+async function fetchRates() {
   try {
     const response = await fetch(RATES_URL);
     if (!response.ok) {
@@ -561,13 +595,9 @@ async function refreshRates({ quiet = false } = {}) {
       // The rates still work for this visit.
     }
     render();
-    if (!quiet) {
-      showToast(t("ratesOk"));
-    }
+    return true;
   } catch {
-    if (!quiet) {
-      showToast(t("ratesFailed"));
-    }
+    return false;
   }
 }
 

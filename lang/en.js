@@ -320,4 +320,5 @@ export default {
   staleNotice: "The data was changed in another window. To avoid overwriting it, nothing will be saved here until you reload.",
   reload: "Reload",
   loadProblem: "The saved data couldn't be read. A copy was kept, and you're starting fresh.",
+  damagedNotKept: "The saved data couldn't be read, and storage is too full to keep a copy. So it isn't written over, changes aren't saved for now. Free up some space (for example, delete a ledger you don't use), then reload the page.",
 };

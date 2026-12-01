@@ -320,4 +320,5 @@ export default {
   staleNotice: "Los datos se cambiaron en otra ventana. Para no sobrescribirlos, aquí no se guardará nada hasta que recargues.",
   reload: "Recargar",
   loadProblem: "No se pudieron leer los datos guardados. Se guardó una copia y empiezas desde cero.",
+  damagedNotKept: "No se pudieron leer los datos guardados y el almacenamiento está demasiado lleno para guardar una copia. Para no borrarlos, los cambios no se guardan por ahora. Libera espacio (por ejemplo, borra una libreta que no uses) y recarga la página.",
 };

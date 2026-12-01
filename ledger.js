@@ -511,9 +511,12 @@ export function filterRecords(records, members, { text = "", type = "", memberId
   const names = new Map(members.map((member) => [member.id, member.name]));
   const matchesText = (record) =>
     [record.note ?? "", ...peopleIn(record).map((id) => names.get(id) ?? "")].some((field) => field.normalize("NFKC").toLocaleLowerCase().includes(query));
+  // Newest first: later dates first, and on one day the last one recorded first.
   return records
-    .filter((record) => (!type || record.type === type) && (!memberId || peopleIn(record).includes(memberId)) && (!query || matchesText(record)))
-    .sort((a, b) => b.date.localeCompare(a.date));
+    .map((record, index) => [record, index])
+    .filter(([record]) => (!type || record.type === type) && (!memberId || peopleIn(record).includes(memberId)) && (!query || matchesText(record)))
+    .sort(([a, i], [b, j]) => b.date.localeCompare(a.date) || j - i)
+    .map(([record]) => record);
 }
 
 // Reads a backup file. Returns { ok: true, book } or { ok: false, error }

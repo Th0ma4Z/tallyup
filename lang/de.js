@@ -320,4 +320,5 @@ export default {
   staleNotice: "Die Daten wurden in einem anderen Fenster geändert. Damit sie nicht überschrieben werden, wird hier nichts gespeichert, bis du die Seite neu lädst.",
   reload: "Neu laden",
   loadProblem: "Die gespeicherten Daten konnten nicht gelesen werden. Eine Kopie wurde aufbewahrt, und du fängst neu an.",
+  damagedNotKept: "Die gespeicherten Daten konnten nicht gelesen werden, und der Speicher ist zu voll für eine Kopie. Damit sie nicht überschrieben werden, wird vorerst nichts gespeichert. Schaffe etwas Platz (zum Beispiel, indem du ein unbenutztes Kassenbuch löschst) und lade die Seite neu.",
 };

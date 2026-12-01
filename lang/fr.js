@@ -320,4 +320,5 @@ export default {
   staleNotice: "Les données ont changé dans une autre fenêtre. Pour ne pas les écraser, rien ne sera enregistré ici avant que tu recharges la page.",
   reload: "Recharger",
   loadProblem: "Les données enregistrées n'ont pas pu être lues. Une copie a été gardée et tu repars de zéro.",
+  damagedNotKept: "Les données enregistrées n'ont pas pu être lues, et le stockage est trop plein pour en garder une copie. Pour ne pas les écraser, les changements ne sont pas enregistrés pour l'instant. Libère de la place (par exemple en supprimant un carnet inutilisé), puis recharge la page.",
 };
