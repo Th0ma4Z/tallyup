@@ -308,7 +308,7 @@ export default {
   feedbackBetter: "Was dastehen sollte:",
   mainCurrency: "Hauptwährung (alle Summen werden darin angezeigt)",
   ratesTitle: "Wechselkurse",
-  ratesFrom: "Kurse vom {date} (tägliche Referenzkurse der Europäischen Zentralbank; Bankkurse weichen etwas ab)",
+  ratesFrom: "Kurse vom {date}: tägliche Referenzkurse der Europäischen Zentralbank, über Frankfurter (frankfurter.dev). TallyUp rechnet damit die umgerechneten Beträge aus; Bankkurse weichen etwas ab.",
   ratesNone: "Noch keine Kurse. Nicht nötig, wenn du nur eine Währung nutzt.",
   updateRates: "Kurse aktualisieren",
   ratesUpdating: "Wird aktualisiert …",

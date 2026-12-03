@@ -308,7 +308,7 @@ export default {
   feedbackBetter: "Ce qu'il faudrait écrire :",
   mainCurrency: "Devise principale (tous les totaux sont convertis dans celle-ci)",
   ratesTitle: "Taux de change",
-  ratesFrom: "Taux du {date} (taux de référence quotidiens de la Banque centrale européenne ; ceux des banques diffèrent un peu)",
+  ratesFrom: "Taux du {date} : taux de référence quotidiens de la Banque centrale européenne, via Frankfurter (frankfurter.dev). TallyUp en calcule les montants convertis ; ceux des banques diffèrent un peu.",
   ratesNone: "Pas encore de taux. Inutile si tu n'utilises qu'une seule devise.",
   updateRates: "Mettre les taux à jour",
   ratesUpdating: "Mise à jour…",

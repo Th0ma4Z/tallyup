@@ -308,7 +308,7 @@ export default {
   feedbackBetter: "What it should say:",
   mainCurrency: "Main currency (all totals are shown in it)",
   ratesTitle: "Exchange rates",
-  ratesFrom: "Rates from {date} (European Central Bank daily reference rates; banks' rates differ slightly)",
+  ratesFrom: "Rates from {date}: European Central Bank daily reference rates, via Frankfurter (frankfurter.dev). TallyUp works out converted amounts from them; banks' rates differ slightly.",
   ratesNone: "No rates yet. Not needed if you only use one currency.",
   updateRates: "Update rates",
   ratesUpdating: "Updating…",

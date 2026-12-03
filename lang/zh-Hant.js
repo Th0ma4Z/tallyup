@@ -308,7 +308,7 @@ export default {
   feedbackBetter: "應該怎麼寫：",
   mainCurrency: "主要幣別（所有合計都換算成它）",
   ratesTitle: "匯率",
-  ratesFrom: "匯率日期：{date}（歐洲央行每日參考匯率，和銀行實際匯率會有一點差別）",
+  ratesFrom: "匯率日期：{date}。來自歐洲央行每日參考匯率，經 Frankfurter（frankfurter.dev）取得；換算後的金額是 TallyUp 按這些匯率算出來的，和銀行實際匯率會有一點差別。",
   ratesNone: "還沒有匯率。只用一種幣別的話不需要。",
   updateRates: "更新匯率",
   ratesUpdating: "正在更新…",

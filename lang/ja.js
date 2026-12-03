@@ -308,7 +308,7 @@ export default {
   feedbackBetter: "正しくは：",
   mainCurrency: "メイン通貨（すべての合計はこの通貨で表示）",
   ratesTitle: "為替レート",
-  ratesFrom: "{date} のレート（欧州中央銀行の毎日の参考レート。銀行のレートとは少し違います）",
+  ratesFrom: "{date} のレート：欧州中央銀行の毎日の参考レート（Frankfurter・frankfurter.dev 経由）。換算後の金額は TallyUp がこのレートで計算したもので、銀行のレートとは少し違います。",
   ratesNone: "まだレートがありません。1つの通貨だけ使う場合は不要です。",
   updateRates: "レートを更新",
   ratesUpdating: "更新中…",

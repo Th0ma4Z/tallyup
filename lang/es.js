@@ -308,7 +308,7 @@ export default {
   feedbackBetter: "Qué debería decir:",
   mainCurrency: "Moneda principal (todos los totales se muestran en ella)",
   ratesTitle: "Tipos de cambio",
-  ratesFrom: "Tipos del {date} (referencia diaria del Banco Central Europeo; los de los bancos varían un poco)",
+  ratesFrom: "Tipos del {date}: referencia diaria del Banco Central Europeo, a través de Frankfurter (frankfurter.dev). TallyUp calcula con ellos los importes convertidos; los de los bancos varían un poco.",
   ratesNone: "Todavía no hay tipos de cambio. No hacen falta si solo usas una moneda.",
   updateRates: "Actualizar tipos",
   ratesUpdating: "Actualizando…",

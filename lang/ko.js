@@ -308,7 +308,7 @@ export default {
   feedbackBetter: "이렇게 고치면 좋겠어요:",
   mainCurrency: "기본 통화 (모든 합계를 이 통화로 바꿔서 보여 줘요)",
   ratesTitle: "환율",
-  ratesFrom: "환율 기준일: {date} (유럽중앙은행 일일 기준 환율이라 은행 환율과 조금 달라요)",
+  ratesFrom: "환율 기준일: {date}. 유럽중앙은행 일일 기준 환율을 Frankfurter(frankfurter.dev)에서 받아 와요. 환산 금액은 TallyUp이 이 환율로 계산한 것이라 은행 환율과 조금 달라요.",
   ratesNone: "아직 환율이 없어요. 통화를 하나만 쓴다면 필요 없어요.",
   updateRates: "환율 업데이트",
   ratesUpdating: "업데이트 중…",
