@@ -189,6 +189,8 @@ export default {
   markSettledConfirm: "¿Ya ha pagado todo el mundo? Estos registros se marcarán como “saldados” y no contarán para quién debe a quién.",
   settleNeedsRates: "Algunas monedas aún no tienen tipo de cambio, así que marcarlo todo como saldado dejaría fuera esas cantidades. Actualiza primero los tipos en “Más”.",
   missingRates: "Todavía no hay tipo de cambio para {list}, así que esas cantidades no se incluyen. Actualiza los tipos en “Más”.",
+  ratesUsed: "Convertido con los tipos del {date}.",
+  ratesOld: "Convertido con los tipos del {date} ({ago}). Ya son algo viejos, así que los importes convertidos pueden no ser exactos. Cuando tengas conexión, actualízalos abajo.",
   totalResults: "Ganancias y pérdidas totales (cartas y apuestas, todas las fechas)",
   rangeTitle: "Cartas y apuestas, fechas elegidas",
   rangeHint: "Elige fechas para contar solo ese periodo (ambos días incluidos). Basta con un extremo.",

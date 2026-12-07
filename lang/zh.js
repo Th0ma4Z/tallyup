@@ -189,6 +189,8 @@ export default {
   markSettledConfirm: "大家都已经转完账了吗？现在这些记录会标记为“已结清”，之后不再算进谁欠谁。",
   settleNeedsRates: "还有货币没有汇率，现在标记结清会漏掉这部分账。请先在“更多”里更新汇率。",
   missingRates: "有些货币还没有汇率（{list}），这部分没有算进去。请在“更多”里更新汇率。",
+  ratesUsed: "换算用的是 {date} 的汇率。",
+  ratesOld: "换算用的是 {date} 的汇率（{ago}），已经有点旧了，换算出来的金额可能不准。联网后点下面的按钮更新。",
   totalResults: "总盈亏（打牌和赌球，所有日期）",
   rangeTitle: "打牌和赌球输赢（所选日期）",
   rangeHint: "可以选一段日期，只算这段时间（包括开始和结束那天）。只填一个也行。",

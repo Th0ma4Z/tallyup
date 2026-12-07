@@ -912,6 +912,17 @@ dialog::backdrop {
   color: var(--warning);
 }
 
+/* On the settle page when the rates used are over a week old. */
+.rates-warning {
+  margin: 0 0 10px;
+}
+
+.rates-warning p {
+  margin: 0 0 8px;
+  font-weight: 600;
+  color: var(--warning);
+}
+
 /* "Saved. N card games on this day" at the top of the next game's form. */
 .saved-note {
   margin: 0 0 10px;

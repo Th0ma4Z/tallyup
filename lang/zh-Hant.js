@@ -189,6 +189,8 @@ export default {
   markSettledConfirm: "大家都已經轉完帳了嗎？現在這些紀錄會標記為「已結清」，之後不再算進誰欠誰。",
   settleNeedsRates: "還有幣別沒有匯率，現在標記結清會漏掉這部分的帳。請先在「更多」裡更新匯率。",
   missingRates: "有些幣別還沒有匯率（{list}），這部分沒有算進去。請在「更多」裡更新匯率。",
+  ratesUsed: "換算用的是 {date} 的匯率。",
+  ratesOld: "換算用的是 {date} 的匯率（{ago}），已經有點舊了，換算出來的金額可能不準。連上網路後點下面的按鈕更新。",
   totalResults: "總輸贏（打牌和賭球，所有日期）",
   rangeTitle: "打牌和賭球輸贏（所選日期）",
   rangeHint: "可以選一段日期，只算這段時間（包括開始和結束那天）。只填一個也行。",

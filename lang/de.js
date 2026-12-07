@@ -189,6 +189,8 @@ export default {
   markSettledConfirm: "Haben alle bezahlt? Diese Einträge werden als „beglichen“ markiert und zählen nicht mehr dafür, wer wem etwas schuldet.",
   settleNeedsRates: "Für manche Währungen gibt es noch keinen Wechselkurs. Wenn du jetzt alles als beglichen markierst, fallen diese Beträge weg. Aktualisiere zuerst die Kurse unter „Mehr“.",
   missingRates: "Für {list} gibt es noch keinen Wechselkurs, deshalb fehlen diese Beträge. Aktualisiere die Kurse unter „Mehr“.",
+  ratesUsed: "Umgerechnet mit den Kursen vom {date}.",
+  ratesOld: "Umgerechnet mit den Kursen vom {date} ({ago}). Sie sind schon etwas alt, daher können die umgerechneten Beträge abweichen. Sobald du online bist, aktualisiere sie unten.",
   totalResults: "Gewinne und Verluste insgesamt (Karten und Wetten, alle Tage)",
   rangeTitle: "Karten und Wetten, gewählte Tage",
   rangeHint: "Wähle Daten, um nur diesen Zeitraum zu zählen (beide Tage inklusive). Ein Ende reicht.",

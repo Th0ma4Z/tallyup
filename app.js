@@ -666,6 +666,10 @@ function shiftDate(dateKey, days) {
 
 // ---------- Exchange rates ----------
 
+// Older rates are called out on the settle page. A weekend or a holiday makes
+// the newest rates a few days old anyway, so only a week counts as old.
+const STALE_RATES_DAYS = 7;
+
 function needsRates() {
   return book.records.some((record) => record.currency !== book.settings.currency) && !ratesAreFresh();
 }
@@ -980,6 +984,27 @@ function amountList(totals, emptyText) {
     "ul",
     { class: "amount-list" },
     entries.map(([id, amount]) => h("li", {}, h("span", { class: "name" }, avatar(id), nameOf(id)), h("span", { class: amountClass(amount), text: signedMoney(amount) }))),
+  );
+}
+
+// Says which day's rates the settlement was converted with, and warns when
+// they're old enough that the amounts to pay may be off.
+function ratesNote(records, currency) {
+  if (!rates || !records.some((record) => record.currency !== currency)) {
+    return null;
+  }
+  const [year, month, day] = rates.date.split("-").map(Number);
+  const ratesDay = new Date(year, month - 1, day);
+  const today = new Date();
+  const age = Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()) - ratesDay) / 86_400_000);
+  if (age <= STALE_RATES_DAYS) {
+    return h("p", { class: "hint", id: "rates-note", text: t("ratesUsed", { date: rates.date }) });
+  }
+  return h(
+    "div",
+    { class: "rates-warning", id: "rates-note" },
+    h("p", { text: t("ratesOld", { date: rates.date, ago: daysAgoText(ratesDay) }) }),
+    h("button", { type: "button", class: "button-secondary", id: "rates-note-update", text: t("updateRates"), onclick: () => refreshRates() }),
   );
 }
 
@@ -2019,6 +2044,7 @@ function renderSettle() {
       { class: "card", "aria-labelledby": "settle-heading" },
       h("h2", { id: "settle-heading", text: t("settleTitle") }),
       h("p", { class: "hint", text: t("settleNote", { currency }) }),
+      ratesNote(unsettled.filter((record) => !isPending(record)), currency),
       missingNote(missing),
       waiting ? h("p", { class: "hint", id: "pending-note", text: t("pendingBets", { n: waiting }) }) : null,
       transfers.length ? h("p", { class: "hint", text: t("paidHint") }) : null,

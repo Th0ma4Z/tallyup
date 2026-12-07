@@ -189,6 +189,8 @@ export default {
   markSettledConfirm: "Tout le monde a payé ? Ces entrées seront marquées « réglées » et ne compteront plus pour savoir qui doit quoi.",
   settleNeedsRates: "Certaines devises n'ont pas encore de taux de change : tout marquer comme réglé ferait disparaître ces montants. Mets d'abord les taux à jour dans « Plus ».",
   missingRates: "Pas encore de taux de change pour {list}, donc ces montants ne sont pas comptés. Mets les taux à jour dans « Plus ».",
+  ratesUsed: "Converti avec les taux du {date}.",
+  ratesOld: "Converti avec les taux du {date} ({ago}). Ils commencent à dater, donc les montants convertis peuvent être inexacts. Une fois en ligne, mets-les à jour ci-dessous.",
   totalResults: "Gains et pertes au total (cartes et paris, toutes les dates)",
   rangeTitle: "Cartes et paris, dates choisies",
   rangeHint: "Choisis des dates pour ne compter que cette période (les deux jours inclus). Une seule suffit.",

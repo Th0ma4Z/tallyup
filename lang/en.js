@@ -189,6 +189,8 @@ export default {
   markSettledConfirm: "Has everyone paid? These records will be marked “settled” and won't count toward who owes whom.",
   settleNeedsRates: "Some currencies have no exchange rate yet, so marking everything settled would drop those amounts. Update rates under “More” first.",
   missingRates: "No exchange rate yet for {list}, so those amounts aren't included. Update rates under “More”.",
+  ratesUsed: "Converted with rates from {date}.",
+  ratesOld: "Converted with rates from {date} ({ago}). They're getting old, so converted amounts may be off. Once you're online, update them below.",
   totalResults: "Total wins and losses (cards and bets, all dates)",
   rangeTitle: "Cards and bets, chosen dates",
   rangeHint: "Pick dates to count only that stretch (both days included). One end is enough.",
