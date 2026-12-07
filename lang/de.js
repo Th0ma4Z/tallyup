@@ -316,6 +316,7 @@ export default {
   ratesFailed: "Kurse konnten nicht aktualisiert werden. Prüfe deine Internetverbindung und versuche es noch einmal; die bisherigen Kurse funktionieren weiter.",
   backupTitle: "Backup",
   backupHelp: "Deine Daten liegen nur in diesem Browser. Lade ein Backup herunter, damit nichts verloren geht, wenn du das Handy wechselst oder den Browser leerst.",
+  backupPrivacy: "Die Backup-Datei enthält die Namen der Mitglieder, jeden Betrag und jede Notiz, und wer sie bekommt, kann sie öffnen. Bewahre sie auf deinem Gerät oder in deiner Cloud auf, nicht in einem Gruppenchat; um Freunden die Ergebnisse zu zeigen, nutze „{share}“ unter „{tab}“.",
   backupStatusUnknown: "Letztes Backup: unbekannt. Dieser Browser hat keinen Eintrag über einen Backup-Download.",
   backupStatusStarted: "Letzter Backup-Download gestartet: {time} ({ago}). Der Browser kann nicht bestätigen, dass die Datei wirklich gespeichert wurde; schau in „Dateien“ oder „Downloads“ nach.",
   backupFailed: "Die Backup-Datei konnte nicht erstellt werden, deshalb wurde die Zeit des letzten Backups nicht geändert. Versuche es noch einmal.",

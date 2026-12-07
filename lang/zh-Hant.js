@@ -316,6 +316,7 @@ export default {
   ratesFailed: "更新失敗，請檢查網路後再試。之前的匯率還能用。",
   backupTitle: "備份",
   backupHelp: "資料只存在這個瀏覽器裡。下載一份備份，換手機或清除瀏覽器資料時就不會不見。",
+  backupPrivacy: "備份檔案裡有成員名字、每筆金額和備註，誰拿到都能打開看。請存在自己的裝置或雲端硬碟裡，別傳到群組裡；想讓朋友看結果，用「{tab}」裡的「{share}」。",
   backupStatusUnknown: "上次備份：未知。這個瀏覽器裡沒有開始過備份下載的紀錄。",
   backupStatusStarted: "上次開始備份下載：{time}（{ago}）。瀏覽器無法確認檔案是否真的存好了，可以在「檔案」或「下載項目」裡看一眼。",
   backupFailed: "沒能產生備份檔，上次備份時間沒有更新。請再試一次。",

@@ -316,6 +316,7 @@ export default {
   ratesFailed: "Couldn't update rates. Check your internet and try again; the previous rates still work.",
   backupTitle: "Backup",
   backupHelp: "Your data lives only in this browser. Download a backup so a new phone or a cleared browser doesn't lose it.",
+  backupPrivacy: "A backup file holds members' names, every amount and every note, and anyone who gets it can open it. Keep it on your own device or cloud storage, not in a group chat; to show friends the results, use “{share}” under “{tab}”.",
   backupStatusUnknown: "Last backup: unknown. This browser has no record of a backup download.",
   backupStatusStarted: "Last backup download started: {time} ({ago}). The browser can't confirm the file was actually saved; check your Files or Downloads.",
   backupFailed: "Couldn't create the backup file, so the last backup time wasn't changed. Please try again.",

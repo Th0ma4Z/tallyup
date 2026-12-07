@@ -316,6 +316,7 @@ export default {
   ratesFailed: "Impossible de mettre les taux à jour. Vérifie ta connexion et réessaie ; les anciens taux fonctionnent toujours.",
   backupTitle: "Sauvegarde",
   backupHelp: "Tes données sont seulement dans ce navigateur. Télécharge une sauvegarde pour ne rien perdre en changeant de téléphone ou en vidant le navigateur.",
+  backupPrivacy: "Le fichier de sauvegarde contient les noms des membres, chaque montant et chaque note, et toute personne qui le reçoit peut l'ouvrir. Garde-le sur ton appareil ou ton cloud, pas dans un groupe de discussion ; pour montrer les résultats, utilise « {share} » dans « {tab} ».",
   backupStatusUnknown: "Dernière sauvegarde : inconnue. Ce navigateur n'a aucune trace d'un téléchargement de sauvegarde.",
   backupStatusStarted: "Dernier téléchargement de sauvegarde lancé : {time} ({ago}). Le navigateur ne peut pas confirmer que le fichier a bien été enregistré ; vérifie dans Fichiers ou Téléchargements.",
   backupFailed: "Impossible de créer le fichier de sauvegarde, donc l'heure de la dernière sauvegarde n'a pas changé. Réessaie.",

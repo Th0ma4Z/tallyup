@@ -316,6 +316,7 @@ export default {
   ratesFailed: "更新失败，请检查网络后再试。之前的汇率还能用。",
   backupTitle: "备份",
   backupHelp: "数据只存在这个浏览器里。下载一份备份，换手机或清理浏览器时就不会丢。",
+  backupPrivacy: "备份文件里有成员名字、每笔金额和备注，谁拿到都能打开看。请存在自己的设备或网盘里，别发到群里；想让朋友看结果，用“{tab}”里的“{share}”。",
   backupStatusUnknown: "上次备份：未知。这个浏览器里没有发起过备份下载的记录。",
   backupStatusStarted: "上次发起备份下载：{time}（{ago}）。浏览器无法确认文件是否真的保存好了，可以在“文件”或“下载”里看一眼。",
   backupFailed: "没能生成备份文件，上次备份时间没有更新。请再试一次。",

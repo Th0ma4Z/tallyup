@@ -2648,6 +2648,7 @@ function renderMore() {
       { class: "card", "aria-labelledby": "backup-heading" },
       h("h2", { id: "backup-heading", text: t("backupTitle") }),
       h("p", { class: "hint", text: t("backupHelp") }),
+      h("p", { class: "hint", id: "backup-privacy", text: t("backupPrivacy", { tab: t("tabSettle"), share: t("share") }) }),
       h("p", { class: "backup-status", id: "backup-status", "aria-live": "polite", text: backupStatusText() }),
       h("p", { class: "backup-warning", id: "backup-warning", role: "alert", hidden: true, text: t("backupTimeNotSaved") }),
       h("button", { type: "button", class: "button-secondary", id: "download-button", text: t("download"), onclick: downloadBackup }),

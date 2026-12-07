@@ -316,6 +316,7 @@ export default {
   ratesFailed: "No se pudieron actualizar los tipos. Revisa tu conexión e inténtalo otra vez; los anteriores siguen sirviendo.",
   backupTitle: "Copia de seguridad",
   backupHelp: "Tus datos solo están en este navegador. Descarga una copia para no perderlos si cambias de teléfono o borras el navegador.",
+  backupPrivacy: "El archivo de copia tiene los nombres de los miembros, cada importe y cada nota, y cualquiera que lo reciba puede abrirlo. Guárdalo en tu dispositivo o en tu nube, no en un chat de grupo; para enseñar los resultados, usa “{share}” en “{tab}”.",
   backupStatusUnknown: "Última copia: desconocida. Este navegador no tiene registro de ninguna descarga de copia.",
   backupStatusStarted: "Última descarga de copia iniciada: {time} ({ago}). El navegador no puede confirmar que el archivo se guardó; revisa Archivos o Descargas.",
   backupFailed: "No se pudo crear la copia, así que la hora de la última copia no cambió. Inténtalo de nuevo.",
