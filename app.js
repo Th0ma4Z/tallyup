@@ -987,10 +987,27 @@ function amountList(totals, emptyText) {
   );
 }
 
+// The records the settle page counts: not settled, and not a bet still
+// waiting for its result.
+function recordsToSettle() {
+  return book.records.filter((record) => !record.settled && !isPending(record));
+}
+
+// True when some of these records were converted with the saved rates.
+function usesRates(records) {
+  return Boolean(rates) && records.some((record) => record.currency !== book.settings.currency);
+}
+
+// For shared text: which day's rates converted the amounts, so a friend can
+// check them. Empty when nothing was converted.
+function ratesShareLines(records) {
+  return usesRates(records) ? ["", t("ratesUsed", { date: rates.date })] : [];
+}
+
 // Says which day's rates the settlement was converted with, and warns when
 // they're old enough that the amounts to pay may be off.
-function ratesNote(records, currency) {
-  if (!rates || !records.some((record) => record.currency !== currency)) {
+function ratesNote(records) {
+  if (!usesRates(records)) {
     return null;
   }
   const [year, month, day] = rates.date.split("-").map(Number);
@@ -2044,7 +2061,7 @@ function renderSettle() {
       { class: "card", "aria-labelledby": "settle-heading" },
       h("h2", { id: "settle-heading", text: t("settleTitle") }),
       h("p", { class: "hint", text: t("settleNote", { currency }) }),
-      ratesNote(unsettled.filter((record) => !isPending(record)), currency),
+      ratesNote(recordsToSettle()),
       missingNote(missing),
       waiting ? h("p", { class: "hint", id: "pending-note", text: t("pendingBets", { n: waiting }) }) : null,
       transfers.length ? h("p", { class: "hint", text: t("paidHint") }) : null,
@@ -2180,6 +2197,7 @@ function dayShareText(day) {
   lines.push(...(results.length ? results.map(([id, amount]) => `${nameOf(id)} ${signedMoney(amount)}`) : [t("dayResultsEmpty")]));
   const { transfers, missing: missingTransfers } = settlementPlan(records, currency, rates);
   lines.push("", t("shareDayTransfers"), ...(transfers.length ? transfers.map(transferText) : [t("shareNothing")]));
+  lines.push(...ratesShareLines(records));
   const unconverted = [...new Set([...missing, ...missingTransfers])];
   if (unconverted.length) {
     lines.push("", t("missingRates", { list: unconverted.join(", ") }));
@@ -2229,6 +2247,7 @@ function reminderText(transfer) {
   if (theirs.length) {
     lines.push("", t("remindRecords"), ...theirs.map((record) => `· ${longDate(record.date)} ${recordShareLine(record)}`));
   }
+  lines.push(...ratesShareLines(recordsToSettle()));
   lines.push("", t("remindFooter", { date: longDate(localDateKey(new Date())) }));
   return lines.join("\n");
 }
@@ -2241,6 +2260,7 @@ function settlementText(transfers) {
   for (const transfer of transfers) {
     lines.push(transferText(transfer));
   }
+  lines.push(...ratesShareLines(recordsToSettle()));
   return lines.join("\n");
 }
 
