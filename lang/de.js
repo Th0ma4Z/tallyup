@@ -349,6 +349,7 @@ export default {
   backupDamaged: "Dieses Backup hat beschädigte Teile und wurde deshalb nicht wiederhergestellt. Es wurde nichts geändert.",
   csvTitle: "Als Tabelle exportieren",
   csvHelp: "Lade eine CSV-Datei herunter, die sich in Excel oder Numbers öffnet, eine Zeile pro Eintrag. Die Spalte jeder Person enthält Gewinne und Verluste aus Karten und Wetten in der Hauptwährung und ergibt so ihre Summe. Geteilte Kosten und Zahlungen stehen nur unter „Was“.",
+  csvPrivacy: "Die Tabelle enthält die Namen der Mitglieder, jeden Betrag und jede Notiz, und wer sie bekommt, kann sie öffnen. Bewahre sie auf deinem Gerät oder in deiner Cloud auf, nicht in einem Gruppenchat.",
   csvEmpty: "Noch keine Einträge. Trag zuerst etwas ein, um es zu exportieren.",
   csvDownload: "Tabelle herunterladen (CSV)",
   csvType: "Art",

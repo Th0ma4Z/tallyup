@@ -349,6 +349,7 @@ export default {
   backupDamaged: "这个备份文件里有损坏的内容，没有恢复。现在的数据没有变。",
   csvTitle: "导出表格",
   csvHelp: "下载一个 CSV 表格，能用 Excel 或 Numbers 打开：每条记录一行。每个人那一列是打牌和赌球的输赢，换算成主要货币，加起来就是“总盈亏”。AA 和还款只写在“内容”里。",
+  csvPrivacy: "表格里有成员名字、每笔金额和备注，谁拿到都能打开看。请存在自己的设备或网盘里，别发到群里。",
   csvEmpty: "还没有记录，记了账以后才能导出。",
   csvDownload: "下载表格（CSV）",
   csvType: "类型",

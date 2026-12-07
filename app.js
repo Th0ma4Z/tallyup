@@ -2672,6 +2672,7 @@ function renderMore() {
       { class: "card", "aria-labelledby": "csv-heading" },
       h("h2", { id: "csv-heading", text: t("csvTitle") }),
       h("p", { class: "hint", text: t(book.records.length ? "csvHelp" : "csvEmpty") }),
+      h("p", { class: "hint", id: "csv-privacy", text: t("csvPrivacy") }),
       h("button", { type: "button", class: "button-secondary", id: "csv-button", text: t("csvDownload"), disabled: !book.records.length, onclick: exportCsv }),
     ),
   ];

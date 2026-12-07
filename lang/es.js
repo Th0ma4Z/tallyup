@@ -349,6 +349,7 @@ export default {
   backupDamaged: "Esa copia tiene partes dañadas, así que no se restauró. No se cambió nada.",
   csvTitle: "Exportar una hoja de cálculo",
   csvHelp: "Descarga un archivo CSV que se abre en Excel o Numbers, con una fila por registro. La columna de cada persona tiene las ganancias y pérdidas de cartas y apuestas en la moneda principal, así que suma su total. Los gastos compartidos y los pagos solo se describen en “Qué”.",
+  csvPrivacy: "La hoja tiene los nombres de los miembros, cada importe y cada nota, y cualquiera que la reciba puede abrirla. Guárdala en tu dispositivo o en tu nube, no en un chat de grupo.",
   csvEmpty: "Aún no hay registros. Anota algo primero para exportarlo.",
   csvDownload: "Descargar hoja (CSV)",
   csvType: "Tipo",

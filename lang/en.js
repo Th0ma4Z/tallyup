@@ -349,6 +349,7 @@ export default {
   backupDamaged: "That backup has damaged parts, so it wasn't restored. Nothing was changed.",
   csvTitle: "Export a spreadsheet",
   csvHelp: "Download a CSV file that opens in Excel or Numbers, one row per record. Each person's column holds card and bet wins and losses in the main currency, so it adds up to their total. Shared costs and payments are only described in “What”.",
+  csvPrivacy: "The spreadsheet holds members' names, every amount and every note, and anyone who gets it can open it. Keep it on your own device or cloud storage, not in a group chat.",
   csvEmpty: "No records yet. Record something first to export it.",
   csvDownload: "Download spreadsheet (CSV)",
   csvType: "Type",

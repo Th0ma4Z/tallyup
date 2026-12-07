@@ -349,6 +349,7 @@ export default {
   backupDamaged: "Cette sauvegarde a des parties abîmées, elle n'a donc pas été restaurée. Rien n'a changé.",
   csvTitle: "Exporter un tableau",
   csvHelp: "Télécharge un fichier CSV qui s'ouvre dans Excel ou Numbers, une ligne par entrée. La colonne de chaque personne contient les gains et pertes aux cartes et aux paris dans la devise principale, donc elle fait son total. Les partages et paiements sont seulement décrits dans « Quoi ».",
+  csvPrivacy: "Le tableau contient les noms des membres, chaque montant et chaque note, et toute personne qui le reçoit peut l'ouvrir. Garde-le sur ton appareil ou ton cloud, pas dans un groupe de discussion.",
   csvEmpty: "Pas encore d'entrées. Note quelque chose d'abord pour l'exporter.",
   csvDownload: "Télécharger le tableau (CSV)",
   csvType: "Type",
