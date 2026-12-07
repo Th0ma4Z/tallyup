@@ -165,6 +165,7 @@ export default {
   needCashout: "중간 정산으로 받은 금액을 입력하세요.",
   splitNeedPayer: "누가 냈는지 고르세요.",
   needAmount: "금액을 입력하세요 (0보다 커야 해요).",
+  amountTooBig: "금액이 너무 커요. 금액 하나는 최대 {max}까지예요. 0을 너무 많이 쓰지 않았는지 확인하세요.",
   splitNeedPeople: "같이 나눌 사람을 한 명 이상 고르세요.",
   badType: "이 기록은 종류가 잘못되었어요.",
 

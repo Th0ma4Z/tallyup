@@ -165,6 +165,7 @@ export default {
   needCashout: "Escribe la cantidad cobrada.",
   splitNeedPayer: "Elige quién pagó.",
   needAmount: "Escribe la cantidad (más de 0).",
+  amountTooBig: "Ese importe es demasiado grande: cada uno puede ser como máximo {max}. Revisa si sobran ceros.",
   splitNeedPeople: "Elige al menos una persona para dividir.",
   badType: "Este registro tiene un tipo desconocido.",
 

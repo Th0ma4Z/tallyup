@@ -165,6 +165,7 @@ export default {
   needCashout: "请填兑现拿回的金额。",
   splitNeedPayer: "请选择谁付的钱。",
   needAmount: "请填金额（大于 0）。",
+  amountTooBig: "金额太大了：每个数最多 {max}。看看是不是多打了几个 0。",
   splitNeedPeople: "至少选一个人一起平摊。",
   badType: "这条记录类型不对。",
 

@@ -165,6 +165,7 @@ export default {
   needCashout: "請填兌現拿回的金額。",
   splitNeedPayer: "請選擇誰付的錢。",
   needAmount: "請填金額（大於 0）。",
+  amountTooBig: "金額太大了：每個數最多 {max}。看看是不是多打了幾個 0。",
   splitNeedPeople: "至少選一個人一起均分。",
   badType: "這筆紀錄的類型不對。",
 

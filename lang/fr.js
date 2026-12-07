@@ -165,6 +165,7 @@ export default {
   needCashout: "Indique le montant encaissé.",
   splitNeedPayer: "Choisis qui a payé.",
   needAmount: "Indique le montant (plus de 0).",
+  amountTooBig: "Ce montant est trop grand : chacun peut aller jusqu'à {max}. Vérifie qu'il n'y a pas de zéros en trop.",
   splitNeedPeople: "Choisis au moins une personne avec qui partager.",
   badType: "Cette entrée a un type inconnu.",
 

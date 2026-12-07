@@ -165,6 +165,7 @@ export default {
   needCashout: "Enter the cash-out amount.",
   splitNeedPayer: "Choose who paid.",
   needAmount: "Enter the amount (more than 0).",
+  amountTooBig: "That amount is too large: each one can be at most {max}. Check for extra zeros.",
   splitNeedPeople: "Choose at least one person to split with.",
   badType: "This record has an unknown type.",
 

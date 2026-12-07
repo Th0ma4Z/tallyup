@@ -25,6 +25,7 @@ import {
   parseBackup,
   peopleIn,
   recordBalances,
+  recordMoney,
   recordProblem,
   recordsBetween,
   recordWinnings,
@@ -1936,10 +1937,17 @@ function updateShareFields(record) {
   }
 }
 
+// Far beyond any real game or bill, so a few zeros typed too many are caught;
+// past about this size, cents also stop adding up exactly.
+const MAX_AMOUNT = 1_000_000_000;
+
 function saveRecordFromForm(event) {
   event.preventDefault();
   const record = recordFromForm();
   let problem = recordProblem(record, book.members);
+  if (recordMoney(record).some((amount) => Math.abs(amount) > MAX_AMOUNT)) {
+    problem = "amountTooBig";
+  }
   if (recordType === "card" && Object.values(record.amounts).some((amount) => !Number.isFinite(amount))) {
     problem = "badAmount";
   }
@@ -1949,7 +1957,7 @@ function saveRecordFromForm(event) {
     problem = "pointsRounding";
   }
   if (problem) {
-    recordError.textContent = t(problem);
+    recordError.textContent = t(problem, { max: new Intl.NumberFormat(locale()).format(MAX_AMOUNT) });
     recordError.hidden = false;
     return;
   }

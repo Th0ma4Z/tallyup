@@ -165,6 +165,7 @@ export default {
   needCashout: "Gib den ausgezahlten Betrag ein.",
   splitNeedPayer: "Wähle, wer gezahlt hat.",
   needAmount: "Gib den Betrag ein (mehr als 0).",
+  amountTooBig: "Der Betrag ist zu groß: Jeder darf höchstens {max} sein. Prüf, ob zu viele Nullen dabei sind.",
   splitNeedPeople: "Wähle mindestens eine Person zum Teilen.",
   badType: "Dieser Eintrag hat einen unbekannten Typ.",
 

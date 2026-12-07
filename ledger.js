@@ -214,10 +214,30 @@ export function sumByMember(records, pick, currency, rates) {
       totals[id] = (totals[id] ?? 0) + converted;
     }
   }
-  for (const id of Object.keys(totals)) {
-    totals[id] = roundMoney(totals[id]);
+  return { totals: roundTogether(totals), missing: [...missing] };
+}
+
+// Rounds each total to the cent so that together they still add up to their
+// rounded sum. Rounding each on its own can leave a cent over after
+// converting currencies: someone owed ¥481.58 while the others owe ¥481.57
+// between them. The spare cents go to the totals that rounding moved most.
+function roundTogether(exact) {
+  const ids = Object.keys(exact);
+  const cents = ids.map((id) => Math.round(roundMoney(exact[id]) * 100));
+  const target = Math.round(roundMoney(ids.reduce((sum, id) => sum + exact[id], 0)) * 100);
+  let spare = target - cents.reduce((sum, value) => sum + value, 0);
+  // How far rounding moved each total down, in cents (negative when up).
+  const movedDown = ids.map((id, i) => exact[id] * 100 - cents[i]);
+  const order = ids.map((id, i) => i).sort((a, b) => (spare > 0 ? movedDown[b] - movedDown[a] : movedDown[a] - movedDown[b]));
+  for (const i of order) {
+    if (spare === 0) {
+      break;
+    }
+    const step = Math.sign(spare);
+    cents[i] += step;
+    spare -= step;
   }
-  return { totals, missing: [...missing] };
+  return Object.fromEntries(ids.map((id, i) => [id, cents[i] / 100 || 0]));
 }
 
 // Each month's wins and losses per member, in the main currency, newest
@@ -421,6 +441,12 @@ function splitSharesProblem(record) {
 export function splitSharesLeft(record) {
   const given = Object.values(record.shares ?? {}).reduce((sum, share) => sum + (Number.isFinite(share) ? Math.round(share * 100) : 0), 0);
   return (Math.round(record.amount * 100) - given) / 100;
+}
+
+// Every amount of money typed into a record, whatever its kind.
+export function recordMoney(record) {
+  const values = [record.amount, record.stake, record.payout, record.cashout, record.pointValue, ...Object.values(record.amounts ?? {}), ...Object.values(record.shares ?? {})];
+  return values.filter((value) => Number.isFinite(value));
 }
 
 // Everyone a record involves.

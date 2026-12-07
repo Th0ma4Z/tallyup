@@ -165,6 +165,7 @@ export default {
   needCashout: "精算で戻った金額を入力してください。",
   splitNeedPayer: "払った人を選んでください。",
   needAmount: "金額を入力してください（0より大きい金額）。",
+  amountTooBig: "金額が大きすぎます。1 つの金額は最大 {max} です。0 が多すぎないか確認してください。",
   splitNeedPeople: "割り勘する人を1人以上選んでください。",
   badType: "この記録は種類が不明です。",
 
