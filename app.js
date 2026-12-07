@@ -127,7 +127,8 @@ function start() {
     showBanner(t("saveFailed"));
   }
   try {
-    rates = JSON.parse(window.localStorage.getItem(RATES_KEY));
+    const saved = JSON.parse(window.localStorage.getItem(RATES_KEY));
+    rates = isRatesShape(saved) ? saved : null;
   } catch {
     // A broken copy of the rates is only a cache: fetch fresh ones instead.
     rates = null;
@@ -670,6 +671,11 @@ function shiftDate(dateKey, days) {
 // the newest rates a few days old anyway, so only a week counts as old.
 const STALE_RATES_DAYS = 7;
 
+// Rates as fetchRates saves them: euro-based, with the day they're from.
+function isRatesShape(value) {
+  return value?.base === "EUR" && /^\d{4}-\d{2}-\d{2}$/.test(value.date ?? "") && typeof value.rates === "object" && value.rates !== null;
+}
+
 function needsRates() {
   return book.records.some((record) => record.currency !== book.settings.currency) && !ratesAreFresh();
 }
@@ -697,7 +703,7 @@ async function fetchRates() {
       throw new Error(`HTTP ${response.status}`);
     }
     const data = await response.json();
-    if (data?.base !== "EUR" || typeof data.rates !== "object") {
+    if (!isRatesShape(data)) {
       throw new Error("unexpected reply");
     }
     rates = { base: data.base, date: data.date, rates: data.rates, fetchedOn: localDateKey(new Date()) };
@@ -1004,23 +1010,29 @@ function ratesShareLines(records) {
   return usesRates(records) ? ["", t("ratesUsed", { date: rates.date })] : [];
 }
 
+// When the saved rates are over a week old: the warning to show, else null.
+function oldRatesText() {
+  const [year, month, day] = rates.date.split("-").map(Number);
+  const ratesDay = new Date(year, month - 1, day);
+  const today = new Date();
+  const age = Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()) - ratesDay) / 86_400_000);
+  return age > STALE_RATES_DAYS ? t("ratesOld", { date: rates.date, ago: daysAgoText(ratesDay) }) : null;
+}
+
 // Says which day's rates the settlement was converted with, and warns when
 // they're old enough that the amounts to pay may be off.
 function ratesNote(records) {
   if (!usesRates(records)) {
     return null;
   }
-  const [year, month, day] = rates.date.split("-").map(Number);
-  const ratesDay = new Date(year, month - 1, day);
-  const today = new Date();
-  const age = Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()) - ratesDay) / 86_400_000);
-  if (age <= STALE_RATES_DAYS) {
+  const warning = oldRatesText();
+  if (!warning) {
     return h("p", { class: "hint", id: "rates-note", text: t("ratesUsed", { date: rates.date }) });
   }
   return h(
     "div",
     { class: "rates-warning", id: "rates-note" },
-    h("p", { text: t("ratesOld", { date: rates.date, ago: daysAgoText(ratesDay) }) }),
+    h("p", { class: "rates-old", text: warning }),
     h("button", { type: "button", class: "button-secondary", id: "rates-note-update", text: t("updateRates"), onclick: () => refreshRates() }),
   );
 }
@@ -2197,7 +2209,7 @@ function dayShareText(day) {
   lines.push(...(results.length ? results.map(([id, amount]) => `${nameOf(id)} ${signedMoney(amount)}`) : [t("dayResultsEmpty")]));
   const { transfers, missing: missingTransfers } = settlementPlan(records, currency, rates);
   lines.push("", t("shareDayTransfers"), ...(transfers.length ? transfers.map(transferText) : [t("shareNothing")]));
-  lines.push(...ratesShareLines(records));
+  lines.push(...ratesShareLines(records.filter((record) => !isPending(record))));
   const unconverted = [...new Set([...missing, ...missingTransfers])];
   if (unconverted.length) {
     lines.push("", t("missingRates", { list: unconverted.join(", ") }));
@@ -2679,6 +2691,7 @@ function renderMore() {
       { class: "card", "aria-labelledby": "rates-heading" },
       h("h2", { id: "rates-heading", text: t("ratesTitle") }),
       h("p", { class: "hint", text: rates ? t("ratesFrom", { date: rates.date }) : t("ratesNone") }),
+      usesRates(book.records) && oldRatesText() ? h("p", { class: "rates-old", id: "rates-card-old", text: oldRatesText() }) : null,
       h("button", { type: "button", class: "button-secondary", id: "rates-button", text: t("updateRates"), onclick: () => refreshRates() }),
     ),
     h(

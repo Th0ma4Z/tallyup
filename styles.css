@@ -912,12 +912,12 @@ dialog::backdrop {
   color: var(--warning);
 }
 
-/* On the settle page when the rates used are over a week old. */
+/* On the settle page and the rates card when the rates are over a week old. */
 .rates-warning {
   margin: 0 0 10px;
 }
 
-.rates-warning p {
+.rates-old {
   margin: 0 0 8px;
   font-weight: 600;
   color: var(--warning);
