@@ -9,10 +9,12 @@ import {
   cardTotal,
   commonAmounts,
   convert,
+  convertRecord,
   csvText,
   emptyBook,
   equalShareRange,
   filterRecords,
+  hasLockedRate,
   isPending,
   isRealDate,
   loadBook,
@@ -1002,13 +1004,49 @@ function recordsToSettle() {
 
 // True when some of these records were converted with the saved rates.
 function usesRates(records) {
-  return Boolean(rates) && records.some((record) => record.currency !== book.settings.currency);
+  const currency = book.settings.currency;
+  return Boolean(rates) && records.some((record) => record.currency !== currency && !hasLockedRate(record, currency));
+}
+
+// True when some of these records were converted with their own locked rates.
+function usesLockedRates(records) {
+  return records.some((record) => hasLockedRate(record, book.settings.currency));
 }
 
 // For shared text: which day's rates converted the amounts, so a friend can
 // check them. Empty when nothing was converted.
 function ratesShareLines(records) {
-  return usesRates(records) ? ["", t("ratesUsed", { date: rates.date })] : [];
+  const lines = [usesLockedRates(records) ? t("ratesLockedUsed") : null, usesRates(records) ? currentRatesText(records) : null].filter(Boolean);
+  return lines.length ? ["", ...lines] : [];
+}
+
+// Which day's rates converted the records without locked rates; "the other
+// records" when some records use their own.
+function currentRatesText(records) {
+  return t(usesLockedRates(records) ? "ratesUsedOthers" : "ratesUsed", { date: rates.date });
+}
+
+// A record saved in another currency keeps the rates of that moment, so its
+// converted amount doesn't move when the rates are updated later. Editing
+// keeps them unless the currency changed. Without saved rates (never online)
+// the record isn't locked and follows the current rates.
+function withLockedRates(record, before) {
+  if (record.currency === book.settings.currency) {
+    return record;
+  }
+  if (before?.lockedRates && before.currency === record.currency) {
+    return { ...record, lockedRates: before.lockedRates };
+  }
+  return rates ? { ...record, lockedRates: { base: rates.base, date: rates.date, rates: rates.rates } } : record;
+}
+
+// "Rates from 2026-12-05: 1 USD = 7.123 CNY", for a record with locked rates.
+function lockedRateText(record) {
+  const currency = book.settings.currency;
+  const rate = convert(1, record.currency, currency, record.lockedRates);
+  const number = new Intl.NumberFormat(locale(), { maximumSignificantDigits: 4 }).format(rate);
+  // No line break inside "1 USD" or "7 CNY".
+  return t("lockedRate", { date: record.lockedRates.date, rate: `1\u00a0${record.currency} = ${number}\u00a0${currency}` });
 }
 
 // When the saved rates are over a week old: the warning to show, else null.
@@ -1023,19 +1061,23 @@ function oldRatesText() {
 // Says which day's rates the settlement was converted with, and warns when
 // they're old enough that the amounts to pay may be off.
 function ratesNote(records) {
+  const locked = usesLockedRates(records) ? h("p", { class: "hint", id: "rates-locked-note", text: t("ratesLockedUsed") }) : null;
   if (!usesRates(records)) {
-    return null;
+    return locked;
   }
   const warning = oldRatesText();
   if (!warning) {
-    return h("p", { class: "hint", id: "rates-note", text: t("ratesUsed", { date: rates.date }) });
+    return [locked, h("p", { class: "hint", id: "rates-note", text: currentRatesText(records) })];
   }
-  return h(
-    "div",
-    { class: "rates-warning", id: "rates-note" },
-    h("p", { class: "rates-old", text: warning }),
-    h("button", { type: "button", class: "button-secondary", id: "rates-note-update", text: t("updateRates"), onclick: () => refreshRates() }),
-  );
+  return [
+    locked,
+    h(
+      "div",
+      { class: "rates-warning", id: "rates-note" },
+      h("p", { class: "rates-old", text: warning }),
+      h("button", { type: "button", class: "button-secondary", id: "rates-note-update", text: t("updateRates"), onclick: () => refreshRates() }),
+    ),
+  ];
 }
 
 function missingNote(missing) {
@@ -1162,6 +1204,9 @@ function renderRecord(record, { showDate = false } = {}) {
       }),
     );
     body.push(h("p", { class: "muted", text: record.participantIds.map(nameOf).join(t("listSeparator")) }));
+  }
+  if (hasLockedRate(record, book.settings.currency)) {
+    body.push(h("p", { class: "muted locked-rate", text: lockedRateText(record) }));
   }
   if (record.note) {
     body.push(h("p", { class: "muted", text: `${t("note")}: ${record.note}` }));
@@ -1943,7 +1988,7 @@ const MAX_AMOUNT = 1_000_000_000;
 
 function saveRecordFromForm(event) {
   event.preventDefault();
-  const record = recordFromForm();
+  const record = withLockedRates(recordFromForm(), editingRecord);
   let problem = recordProblem(record, book.members);
   if (recordMoney(record).some((amount) => Math.abs(amount) > MAX_AMOUNT)) {
     problem = "amountTooBig";
@@ -3038,7 +3083,7 @@ function recordsCsv() {
   const rows = ordered.map(([record]) => {
     const winnings = recordWinnings(record);
     const cells = book.members.map((member) => {
-      const converted = member.id in winnings ? convert(winnings[member.id], record.currency, currency, rates) : null;
+      const converted = member.id in winnings ? convertRecord(winnings[member.id], record, currency, rates) : null;
       return converted === null ? "" : roundMoney(converted);
     });
     return [record.date, typeName(record.type), recordContent(record), record.note ?? "", record.currency, record.settled ? t("csvYes") : "", ...cells];

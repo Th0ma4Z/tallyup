@@ -199,6 +199,20 @@ export function convert(amount, from, to, rates) {
   return (amount / fromRate) * toRate;
 }
 
+// A record in another currency can carry lockedRates, the rates (same shape)
+// from the day it was saved, so its converted amount stays the same when the
+// rates change later. Without them, or if they can't convert this pair, the
+// current rates are used.
+export function convertRecord(amount, record, to, rates) {
+  const locked = convert(amount, record.currency, to, record.lockedRates);
+  return Number.isFinite(locked) ? locked : convert(amount, record.currency, to, rates);
+}
+
+// True when the record's own locked rates convert it into this currency.
+export function hasLockedRate(record, to) {
+  return record.currency !== to && Number.isFinite(convert(1, record.currency, to, record.lockedRates));
+}
+
 // Adds up, per member, the amounts that pick(record) gives, converted to one
 // currency. Records whose currency can't be converted are listed in missing.
 export function sumByMember(records, pick, currency, rates) {
@@ -206,7 +220,7 @@ export function sumByMember(records, pick, currency, rates) {
   const missing = new Set();
   for (const record of records) {
     for (const [id, amount] of Object.entries(pick(record))) {
-      const converted = convert(amount, record.currency, currency, rates);
+      const converted = convertRecord(amount, record, currency, rates);
       if (converted === null) {
         missing.add(record.currency);
         continue;
@@ -320,7 +334,7 @@ function refundTransfers(unsettled, balances, currency, rates) {
     if (record.type !== "payment") {
       continue;
     }
-    const amount = convert(record.amount, record.currency, currency, rates);
+    const amount = convertRecord(record.amount, record, currency, rates);
     if (amount !== null) {
       add(record.fromId, record.toId, amount);
       add(record.toId, record.fromId, -amount);
@@ -543,7 +557,7 @@ export function memberStats(records, memberId, currency, rates) {
       const amount = record.amounts[memberId];
       stats.games += 1;
       stats.wins += amount > 0 ? 1 : 0;
-      const value = convert(amount, record.currency, currency, rates);
+      const value = convertRecord(amount, record, currency, rates);
       if (value === null) {
         continue;
       }
