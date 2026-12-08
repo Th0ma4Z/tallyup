@@ -581,6 +581,21 @@ dialog::backdrop {
   font-weight: 600;
 }
 
+/* Search totals: room between the wins list and the AA heading. */
+#search-totals h3 {
+  margin: 14px 0 4px;
+}
+
+/* The quick range in use, marked like a chosen chip. */
+.range-presets button[aria-pressed="true"] {
+  border: 2px solid var(--primary);
+  font-weight: 600;
+}
+
+.range-presets {
+  margin-top: 8px;
+}
+
 .chip input {
   width: 18px;
   height: 18px;

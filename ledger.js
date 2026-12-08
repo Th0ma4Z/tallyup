@@ -144,33 +144,42 @@ export function recordBalances(record) {
   // AA split: the payer is owed the whole amount, and each person in the
   // split owes their share (the payer too, if they're in it). Everything is
   // in cents so nothing is lost to rounding.
-  const cents = Math.round(record.amount * 100);
-  if (record.shares) {
-    // Shares typed in by hand, which add up to the amount.
-    const balances = { [record.payerId]: cents };
-    for (const [id, share] of Object.entries(record.shares)) {
-      balances[id] = (balances[id] ?? 0) - Math.round(share * 100);
-    }
-    for (const id of Object.keys(balances)) {
-      balances[id] = balances[id] / 100;
-    }
-    return balances;
-  }
-  // Equal shares: cents left over go one each to the payer first, then in
-  // order, so ¥100 three ways is 33.34 for the payer and 33.33 for the others.
-  const people = [...record.participantIds].sort((a, b) => (b === record.payerId) - (a === record.payerId));
-  const baseShare = Math.floor(cents / people.length);
-  let leftover = cents - baseShare * people.length;
-  const balances = { [record.payerId]: cents };
-  for (const id of people) {
-    const share = baseShare + (leftover > 0 ? 1 : 0);
-    leftover -= 1;
-    balances[id] = (balances[id] ?? 0) - share;
+  const balances = { [record.payerId]: Math.round(record.amount * 100) };
+  for (const [id, cents] of Object.entries(shareCents(record))) {
+    balances[id] = (balances[id] ?? 0) - cents;
   }
   for (const id of Object.keys(balances)) {
     balances[id] = balances[id] / 100;
   }
   return balances;
+}
+
+// What each person in an AA split spends: their share, in the record's
+// currency. Empty for any other kind of record.
+export function recordShares(record) {
+  if (record.type !== "split") {
+    return {};
+  }
+  return Object.fromEntries(Object.entries(shareCents(record)).map(([id, cents]) => [id, cents / 100]));
+}
+
+// Each share of an AA split in cents: as typed in, or equal shares where the
+// cents left over go one each to the payer first, then in order, so ¥100
+// three ways is 33.34 for the payer and 33.33 for the others.
+function shareCents(record) {
+  if (record.shares) {
+    return Object.fromEntries(Object.entries(record.shares).map(([id, share]) => [id, Math.round(share * 100)]));
+  }
+  const cents = Math.round(record.amount * 100);
+  const people = [...record.participantIds].sort((a, b) => (b === record.payerId) - (a === record.payerId));
+  const baseShare = Math.floor(cents / people.length);
+  let leftover = cents - baseShare * people.length;
+  const shares = {};
+  for (const id of people) {
+    shares[id] = baseShare + (leftover > 0 ? 1 : 0);
+    leftover -= 1;
+  }
+  return shares;
 }
 
 // The smallest and largest share in an equal AA split, as recordBalances
@@ -598,6 +607,21 @@ export function commonAmounts(records, { recent = 30, count = 3 } = {}) {
 // Dates are "YYYY-MM-DD", so comparing the text compares the days.
 export function recordsBetween(records, from = "", to = "") {
   return records.filter((record) => (!from || record.date >= from) && (!to || record.date <= to));
+}
+
+// The dates for a quick range on the settle page: "week" is Monday to today,
+// "month" the 1st to today, and "lastMonth" all of last month.
+export function presetRange(kind, today) {
+  const [year, month, day] = [today.getFullYear(), today.getMonth(), today.getDate()];
+  if (kind === "week") {
+    const sinceMonday = (today.getDay() + 6) % 7;
+    return { from: localDateKey(new Date(year, month, day - sinceMonday)), to: localDateKey(today) };
+  }
+  if (kind === "month") {
+    return { from: localDateKey(new Date(year, month, 1)), to: localDateKey(today) };
+  }
+  // Day 0 of this month is the last day of last month.
+  return { from: localDateKey(new Date(year, month - 1, 1)), to: localDateKey(new Date(year, month, 0)) };
 }
 
 // Each bettor's net result from bets dated in the last `days` days, today

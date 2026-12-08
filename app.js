@@ -26,10 +26,12 @@ import {
   parseAmount,
   parseBackup,
   peopleIn,
+  presetRange,
   recentBetResults,
   recordBalances,
   recordMoney,
   recordProblem,
+  recordShares,
   recordsBetween,
   recordWinnings,
   roundMoney,
@@ -989,7 +991,9 @@ function avatar(memberId) {
 }
 
 // A list of names with signed amounts in the main currency, biggest win first.
-function amountList(totals, emptyText) {
+// signed: wins and losses in green and red with + and -; otherwise plain
+// amounts, such as what each person spent.
+function amountList(totals, emptyText, { signed = true } = {}) {
   const entries = Object.entries(totals).filter(([, amount]) => Math.abs(amount) >= 0.005);
   if (!entries.length) {
     return h("p", { class: "muted", text: emptyText });
@@ -998,7 +1002,9 @@ function amountList(totals, emptyText) {
   return h(
     "ul",
     { class: "amount-list" },
-    entries.map(([id, amount]) => h("li", {}, h("span", { class: "name" }, avatar(id), nameOf(id)), h("span", { class: amountClass(amount), text: signedMoney(amount) }))),
+    entries.map(([id, amount]) =>
+      h("li", {}, h("span", { class: "name" }, avatar(id), nameOf(id)), signed ? h("span", { class: amountClass(amount), text: signedMoney(amount) }) : h("span", { class: "amount", text: money(amount) })),
+    ),
   );
 }
 
@@ -1193,8 +1199,32 @@ function searchResults() {
   }
   return [
     h("p", { class: "muted", id: "search-count", text: t("searchCount", { n: found.length }) }),
+    searchTotals(found),
     h("ul", { class: "record-list" }, found.map((record) => renderRecord(record, { showDate: true }))),
   ];
+}
+
+// What the found records add up to, in the main currency: wins and losses
+// from cards and bets, and what each person spent in AA splits. Payments and
+// bets still waiting for a result count for neither, so with only those
+// there's no card.
+function searchTotals(found) {
+  const currency = book.settings.currency;
+  const winnings = sumByMember(found, recordWinnings, currency, rates);
+  const spending = sumByMember(found, recordShares, currency, rates);
+  const counted = (totals) => Object.values(totals).some((amount) => Math.abs(amount) >= 0.005);
+  if (!counted(winnings.totals) && !counted(spending.totals)) {
+    return null;
+  }
+  return h(
+    "section",
+    { class: "card", id: "search-totals", "aria-labelledby": "search-totals-heading" },
+    h("h2", { id: "search-totals-heading", text: t("searchTotals") }),
+    counted(winnings.totals) ? [h("h3", { text: t("searchWinnings") }), h("div", { id: "search-winnings" }, amountList(winnings.totals, ""))] : null,
+    counted(spending.totals) ? [h("h3", { text: t("searchSpending") }), h("div", { id: "search-spending" }, amountList(spending.totals, "", { signed: false }))] : null,
+    h("p", { class: "hint", text: t("searchTotalsHint", { currency }) }),
+    missingNote([...new Set([...winnings.missing, ...spending.missing])]),
+  );
 }
 
 // "打牌", "赌球", "AA 平摊" or "还款" in the current language.
@@ -2121,6 +2151,29 @@ function renderTotals() {
       { class: "range-row" },
       h("label", {}, h("span", { text: t("rangeFrom") }), dateInput("range-from", "from")),
       h("label", {}, h("span", { text: t("rangeTo") }), dateInput("range-to", "to")),
+    ),
+    h(
+      "div",
+      { class: "button-row range-presets" },
+      [
+        ["week", "rangeWeek"],
+        ["month", "rangeMonth"],
+        ["lastMonth", "rangeLastMonth"],
+      ].map(([kind, label]) => {
+        const range = presetRange(kind, new Date());
+        return h("button", {
+          type: "button",
+          class: "button-secondary",
+          id: `range-${kind}`,
+          text: t(label),
+          "aria-pressed": String(range.from === from && range.to === to),
+          onclick: () => {
+            resultsRange = range;
+            render();
+            document.getElementById(`range-${kind}`)?.focus();
+          },
+        });
+      }),
     ),
     ranged
       ? h("button", {
