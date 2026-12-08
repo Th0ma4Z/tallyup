@@ -3045,7 +3045,7 @@ function downloadBackup() {
   const which = books.books.length > 1 ? `${safeFileName(bookName(openBookEntry()))}-` : "";
   const file = `tallyup-backup-${which}${localDateKey(new Date())}.json`;
   try {
-    saveFile(file, JSON.stringify(buildBackup(book), null, 2), "application/json");
+    saveFile(file, JSON.stringify(buildBackup(book, new Date(), openBookEntry().name), null, 2), "application/json");
   } catch {
     showToast(t("backupFailed"));
     return;
@@ -3168,7 +3168,18 @@ async function previewRestore(event) {
     h(
       "div",
       { class: "form-actions" },
-      h("button", { type: "button", class: "button-primary", id: "restore-confirm", text: t("restoreConfirm"), onclick: confirmRestore }),
+      // Adding it as a new book loses nothing, so it's the main button.
+      h("button", {
+        type: "button",
+        class: "button-primary",
+        id: "restore-as-new",
+        text: t("restoreAsNew"),
+        onclick: () => {
+          pendingRestore = null;
+          restoreBooks({ books: [{ name: result.name, meId: null, book: result.book }], exportedAt: result.exportedAt }, ([name]) => t("restoredAsNew", { name }));
+        },
+      }),
+      h("button", { type: "button", class: "button-secondary", id: "restore-confirm", text: t("restoreConfirm"), onclick: confirmRestore }),
       h("button", {
         type: "button",
         class: "button-secondary",
@@ -3226,8 +3237,8 @@ function freeBookName(name, list) {
 // Saves every book first and the list last. If anything can't be saved, the
 // books written so far are taken back out, so it's all or nothing.
 // Each restored book counts as backed up when the file was made, since it's
-// just as it is in that file.
-function restoreBooks({ books: restoring, exportedAt }) {
+// just as it is in that file. messageFor gets the restored books' names.
+function restoreBooks({ books: restoring, exportedAt }, messageFor = () => t("booksRestored", { n: restoring.length })) {
   if (changedElsewhere()) {
     return;
   }
@@ -3235,6 +3246,7 @@ function restoreBooks({ books: restoring, exportedAt }) {
   let list = loadBookList().books;
   const replacing = list.length === 1 && replacesEmptyBook();
   const written = [];
+  const names = [];
   const put = (key, value) => {
     written.push({ key, before: window.localStorage.getItem(key) });
     if (value === null) {
@@ -3249,6 +3261,7 @@ function restoreBooks({ books: restoring, exportedAt }) {
       const id = reuse ? books.current : createId();
       const others = reuse ? [] : list;
       const name = freeBookName(item.name, others);
+      names.push(bookName({ name }));
       // The language is shared, so every restored book uses the one in use.
       put(bookKey(id), JSON.stringify({ ...item.book, settings: { ...item.book.settings, lang } }));
       put(perBook(ME_KEY, id), item.meId);
@@ -3265,7 +3278,7 @@ function restoreBooks({ books: restoring, exportedAt }) {
     return;
   }
   books = { current: books.current, books: list };
-  showOpenBook(lang, t("booksRestored", { n: restoring.length }));
+  showOpenBook(lang, messageFor(names));
 }
 
 function confirmRestore() {

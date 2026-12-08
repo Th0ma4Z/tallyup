@@ -616,8 +616,9 @@ export function filterRecords(records, members, { text = "", type = "", memberId
     .map(([record]) => record);
 }
 
-// Reads a backup file. Returns { ok: true, book } for one book, { ok: true,
-// books } for a file with every book, or { ok: false, error } with a message
+// Reads a backup file. Returns { ok: true, book, name, exportedAt } for one
+// book (name is "" in files made before books had names in them, exportedAt
+// null if unreadable), { ok: true, books } for a file with every book, or { ok: false, error } with a message
 // key. Every record is checked, so a damaged file never replaces good data.
 export function parseBackup(text) {
   let data;
@@ -633,7 +634,15 @@ export function parseBackup(text) {
     return { ok: false, error: "backupWrongFormat" };
   }
   const book = parseBookData(data.book);
-  return book ? { ok: true, book } : { ok: false, error: "backupDamaged" };
+  return book ? { ok: true, book, name: backupName(data.name), exportedAt: backupTime(data.exportedAt) } : { ok: false, error: "backupDamaged" };
+}
+
+function backupName(name) {
+  return typeof name === "string" ? name.trim().slice(0, 40) : "";
+}
+
+function backupTime(time) {
+  return typeof time === "string" && !Number.isNaN(Date.parse(time)) ? time : null;
 }
 
 // A file with every book: { ok: true, books: [{ name, meId, book }],
@@ -649,12 +658,11 @@ function parseBooksBackup(data) {
     if (!book) {
       return { ok: false, error: "backupDamaged" };
     }
-    const name = typeof item.name === "string" ? item.name.trim().slice(0, 40) : "";
+    const name = backupName(item.name);
     const meId = book.members.some((member) => member.id === item.meId) ? item.meId : null;
     books.push({ name, meId, book });
   }
-  const exportedAt = typeof data.exportedAt === "string" && !Number.isNaN(Date.parse(data.exportedAt)) ? data.exportedAt : null;
-  return { ok: true, books, exportedAt };
+  return { ok: true, books, exportedAt: backupTime(data.exportedAt) };
 }
 
 // One book from a backup, checked record by record; null if anything is wrong.
@@ -705,11 +713,14 @@ export function buildBooksBackup(entries, exportedAt = new Date()) {
   };
 }
 
-export function buildBackup(book, exportedAt = new Date()) {
+// One book in a file. Its name, if it has one, goes along, so the file can be
+// restored as a new book with the same name.
+export function buildBackup(book, exportedAt = new Date(), name = "") {
   return {
     format: BACKUP_FORMAT,
     app: "TallyUp",
     exportedAt: exportedAt.toISOString(),
+    ...(name ? { name } : {}),
     book: { members: book.members, records: book.records, settings: book.settings },
   };
 }
