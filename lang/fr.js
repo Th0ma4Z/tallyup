@@ -201,6 +201,8 @@ export default {
   ratesUsed: "Converti avec les taux du {date}.",
   ratesOld: "Converti avec les taux du {date} ({ago}). Ils commencent à dater, donc les montants convertis peuvent être inexacts. Une fois en ligne, mets-les à jour ci-dessous.",
   lockedRate: "Converti au taux du {date} : {rate}",
+  useLatestRate: "Prendre le taux le plus récent",
+  latestRateOnSave: "Une fois enregistré, le taux du {date} sera utilisé : {rate}",
   ratesLockedUsed: "Les entrées en d'autres devises utilisent le taux du jour où elles ont été enregistrées ; chacune indique ce jour.",
   ratesUsedOthers: "Les autres entrées en devises étrangères utilisent les taux du {date}.",
   totalResults: "Gains et pertes au total (cartes et paris, toutes les dates)",

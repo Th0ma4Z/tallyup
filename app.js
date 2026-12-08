@@ -113,6 +113,8 @@ let viewingMemberId = null;
 // Adding or editing clears it, since going back would also lose that change.
 let undoSteps = [];
 let editingRecord = null;
+// Set by the form's "use the latest rate" button, until the form is opened again.
+let useLatestRates = false;
 let recordType = "card";
 let renamingId = null;
 let pendingRestore = null;
@@ -174,6 +176,9 @@ function start() {
   recordForm.addEventListener("change", (event) => {
     if (event.target.name === "price-kind") {
       applyBetPrice();
+    }
+    if (event.target.name === "currency") {
+      updateRateArea();
     }
   });
   recordForm.addEventListener("input", updateLivePreview);
@@ -1031,23 +1036,70 @@ function currentRatesText(records) {
 // converted amount doesn't move when the rates are updated later. Editing
 // keeps them unless the currency changed. Without saved rates (never online)
 // the record isn't locked and follows the current rates.
-function withLockedRates(record, before) {
+// latest: lock the current rates even if the record already had some (the
+// form's "use the latest rate" button).
+function withLockedRates(record, before, latest = false) {
   if (record.currency === book.settings.currency) {
     return record;
   }
-  if (before?.lockedRates && before.currency === record.currency) {
+  if (!latest && before?.lockedRates && before.currency === record.currency) {
     return { ...record, lockedRates: before.lockedRates };
   }
-  return rates ? { ...record, lockedRates: { base: rates.base, date: rates.date, rates: rates.rates } } : record;
+  return rates ? { ...record, lockedRates: currentLock() } : record;
+}
+
+// The current rates, in the shape a record keeps them.
+function currentLock() {
+  return { base: rates.base, date: rates.date, rates: rates.rates };
+}
+
+// "1 USD = 7.123 CNY" with these rates, with no line break inside "1 USD" or "7 CNY".
+function rateExpression(fromCurrency, lock) {
+  const currency = book.settings.currency;
+  const number = new Intl.NumberFormat(locale(), { maximumSignificantDigits: 4 }).format(convert(1, fromCurrency, currency, lock));
+  return `1\u00a0${fromCurrency} = ${number}\u00a0${currency}`;
 }
 
 // "Rates from 2026-12-05: 1 USD = 7.123 CNY", for a record with locked rates.
 function lockedRateText(record) {
-  const currency = book.settings.currency;
-  const rate = convert(1, record.currency, currency, record.lockedRates);
-  const number = new Intl.NumberFormat(locale(), { maximumSignificantDigits: 4 }).format(rate);
-  // No line break inside "1 USD" or "7 CNY".
-  return t("lockedRate", { date: record.lockedRates.date, rate: `1\u00a0${record.currency} = ${number}\u00a0${currency}` });
+  return t("lockedRate", { date: record.lockedRates.date, rate: rateExpression(record.currency, record.lockedRates) });
+}
+
+// In the form, when editing a record with its own rate: which rate it is, and
+// a button to switch to the latest rates if they're different. Nothing
+// changes until the record is saved. Empty once the currency is changed,
+// since a new currency gets the latest rates anyway.
+function updateRateArea() {
+  const area = document.getElementById("f-rate-area");
+  const record = editingRecord;
+  if (!area) {
+    return;
+  }
+  if (!record || recordForm.elements.currency.value !== record.currency || !hasLockedRate(record, book.settings.currency)) {
+    area.replaceChildren();
+    return;
+  }
+  if (useLatestRates) {
+    area.replaceChildren(h("p", { class: "hint", id: "f-locked-rate", tabindex: "-1", text: t("latestRateOnSave", { date: rates.date, rate: rateExpression(record.currency, currentLock()) }) }));
+    return;
+  }
+  const latest = rates && hasLockedRate({ ...record, lockedRates: currentLock() }, book.settings.currency) ? lockedRateText({ ...record, lockedRates: currentLock() }) : null;
+  area.replaceChildren(
+    h("p", { class: "hint", id: "f-locked-rate", tabindex: "-1", text: lockedRateText(record) }),
+    latest && latest !== lockedRateText(record)
+      ? h("button", {
+          type: "button",
+          class: "button-secondary",
+          id: "f-use-latest-rate",
+          text: t("useLatestRate"),
+          onclick: () => {
+            useLatestRates = true;
+            updateRateArea();
+            document.getElementById("f-locked-rate").focus();
+          },
+        })
+      : null,
+  );
 }
 
 // When the saved rates are over a week old: the warning to show, else null.
@@ -1494,6 +1546,7 @@ function openRecordDialog(type, existing = null, next = null, copy = null) {
   const prefill = existing ?? copy;
   recordType = type;
   editingRecord = existing;
+  useLatestRates = false;
   const titleKey = existing ? "editRecord" : { card: "newCard", bet: "newBet", split: "newSplit" }[type];
   document.getElementById("record-dialog-title").textContent = t(titleKey);
   document.getElementById("record-save").textContent = t("save");
@@ -1515,6 +1568,7 @@ function openRecordDialog(type, existing = null, next = null, copy = null) {
   fields.push(
     field("date", t("date"), h("input", { type: "date", id: "f-date", name: "date", value: date, required: true })),
     field("currency", t("currency"), currencySelect("f-currency", "currency", currency)),
+    h("div", { id: "f-rate-area", "aria-live": "polite" }),
   );
   fields.push(...{ card: cardFields, bet: betFields, split: splitFields }[type](prefill));
   fields.push(h("p", { id: "live-note", class: "live-note", "aria-live": "polite" }));
@@ -1526,6 +1580,7 @@ function openRecordDialog(type, existing = null, next = null, copy = null) {
     field("note", t("noteOptional"), h("input", { id: "f-note", name: "note", autocomplete: "off", maxlength: "200", value: prefill?.note ?? "" })),
   );
   recordFields.replaceChildren(...fields);
+  updateRateArea();
   updateLivePreview();
   recordDialog.showModal();
   if (next) {
@@ -1989,7 +2044,7 @@ const MAX_AMOUNT = 1_000_000_000;
 
 function saveRecordFromForm(event) {
   event.preventDefault();
-  const record = withLockedRates(recordFromForm(), editingRecord);
+  const record = withLockedRates(recordFromForm(), editingRecord, useLatestRates);
   let problem = recordProblem(record, book.members);
   if (recordMoney(record).some((amount) => Math.abs(amount) > MAX_AMOUNT)) {
     problem = "amountTooBig";

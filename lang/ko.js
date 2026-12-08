@@ -201,6 +201,8 @@ export default {
   ratesUsed: "{date} 환율로 환산했어요.",
   ratesOld: "{date} 환율({ago})로 환산했어요. 좀 오래돼서 환산 금액이 정확하지 않을 수 있어요. 인터넷에 연결되면 아래 버튼으로 업데이트하세요.",
   lockedRate: "{date} 환율로 환산: {rate}",
+  useLatestRate: "최신 환율로 바꾸기",
+  latestRateOnSave: "저장하면 {date} 환율로 환산해요: {rate}",
   ratesLockedUsed: "외화 기록은 저장한 날의 환율로 환산해요. 어느 날인지는 각 기록에 적혀 있어요.",
   ratesUsedOthers: "나머지 외화 기록은 {date} 환율로 환산했어요.",
   totalResults: "전체 손익 (카드와 내기, 모든 날짜)",

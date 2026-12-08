@@ -201,6 +201,8 @@ export default {
   ratesUsed: "Umgerechnet mit den Kursen vom {date}.",
   ratesOld: "Umgerechnet mit den Kursen vom {date} ({ago}). Sie sind schon etwas alt, daher können die umgerechneten Beträge abweichen. Sobald du online bist, aktualisiere sie unten.",
   lockedRate: "Umgerechnet zum Kurs vom {date}: {rate}",
+  useLatestRate: "Neuesten Kurs nehmen",
+  latestRateOnSave: "Nach dem Speichern gilt der Kurs vom {date}: {rate}",
   ratesLockedUsed: "Einträge in anderen Währungen nutzen den Kurs vom Tag, an dem sie gespeichert wurden; jeder Eintrag nennt den Tag.",
   ratesUsedOthers: "Die übrigen Einträge in anderen Währungen nutzen die Kurse vom {date}.",
   totalResults: "Gewinne und Verluste insgesamt (Karten und Wetten, alle Tage)",

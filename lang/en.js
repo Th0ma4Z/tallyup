@@ -201,6 +201,8 @@ export default {
   ratesUsed: "Converted with rates from {date}.",
   ratesOld: "Converted with rates from {date} ({ago}). They're getting old, so converted amounts may be off. Once you're online, update them below.",
   lockedRate: "Converted at the rate from {date}: {rate}",
+  useLatestRate: "Use the latest rate",
+  latestRateOnSave: "Once saved, this will use the rate from {date}: {rate}",
   ratesLockedUsed: "Records in other currencies use the rate from the day they were saved; each record says which day.",
   ratesUsedOthers: "The other records in other currencies use rates from {date}.",
   totalResults: "Total wins and losses (cards and bets, all dates)",

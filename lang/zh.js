@@ -201,6 +201,8 @@ export default {
   ratesUsed: "换算用的是 {date} 的汇率。",
   ratesOld: "换算用的是 {date} 的汇率（{ago}），已经有点旧了，换算出来的金额可能不准。联网后点下面的按钮更新。",
   lockedRate: "按 {date} 的汇率换算：{rate}",
+  useLatestRate: "改用最新汇率",
+  latestRateOnSave: "保存后会改成按 {date} 的汇率换算：{rate}",
   ratesLockedUsed: "外币记录按记下那天的汇率换算，每笔记录上写着用的哪天。",
   ratesUsedOthers: "其余外币记录用的是 {date} 的汇率。",
   totalResults: "总盈亏（打牌和赌球，所有日期）",

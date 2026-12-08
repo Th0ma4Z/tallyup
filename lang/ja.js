@@ -201,6 +201,8 @@ export default {
   ratesUsed: "{date} のレートで換算しています。",
   ratesOld: "{date} のレート（{ago}）で換算しています。少し古いので、換算した金額がずれているかもしれません。ネットにつながったら下のボタンで更新してください。",
   lockedRate: "{date} のレートで換算：{rate}",
+  useLatestRate: "最新のレートにする",
+  latestRateOnSave: "保存すると {date} のレートで換算します：{rate}",
   ratesLockedUsed: "外貨の記録は、保存した日のレートで換算しています。どの日かは各記録に書いてあります。",
   ratesUsedOthers: "そのほかの外貨の記録は {date} のレートで換算しています。",
   totalResults: "合計の勝ち負け（カードと賭け、全期間）",

@@ -201,6 +201,8 @@ export default {
   ratesUsed: "Convertido con los tipos del {date}.",
   ratesOld: "Convertido con los tipos del {date} ({ago}). Ya son algo viejos, así que los importes convertidos pueden no ser exactos. Cuando tengas conexión, actualízalos abajo.",
   lockedRate: "Convertido al tipo del {date}: {rate}",
+  useLatestRate: "Usar el tipo más reciente",
+  latestRateOnSave: "Al guardar, usará el tipo del {date}: {rate}",
   ratesLockedUsed: "Los registros en otras monedas usan el tipo del día en que se guardaron; cada registro dice qué día.",
   ratesUsedOthers: "Los demás registros en otras monedas usan los tipos del {date}.",
   totalResults: "Ganancias y pérdidas totales (cartas y apuestas, todas las fechas)",
