@@ -3032,15 +3032,16 @@ function saveBetLimit(event, input, error) {
 }
 
 // On the settle page: who has lost more than the set amount on bets in the
-// last 7 days. Only facts, no advice.
+// last 7 days. Only facts, no advice. Bets in a currency without a rate can't
+// be counted, so the card also says when some were left out.
 function betLimitNote() {
   const limit = book.settings.betLimit;
   if (!limit || !bookTypes(book.settings).includes("bet")) {
     return null;
   }
-  const results = recentBetResults(book.records, new Date(), book.settings.currency, rates);
+  const { totals: results, missing } = recentBetResults(book.records, new Date(), book.settings.currency, rates);
   const over = book.members.filter((member) => (results[member.id] ?? 0) < -limit);
-  if (!over.length) {
+  if (!over.length && !missing.length) {
     return null;
   }
   return h(
@@ -3048,6 +3049,7 @@ function betLimitNote() {
     { class: "card", id: "bet-limit-note", "aria-labelledby": "bet-limit-note-heading" },
     h("h2", { id: "bet-limit-note-heading", text: t("betLimitTitle") }),
     over.map((member) => h("p", { class: "bet-limit-line", text: t("betLimitOver", { name: member.name, amount: money(-results[member.id]), limit: money(limit) }) })),
+    missingNote(missing),
     h("p", { class: "hint", text: t("betLimitWhere", { tab: t("tabMore") }) }),
   );
 }
@@ -3303,7 +3305,10 @@ async function previewRestore(event) {
         text: t("restoreAsNew"),
         onclick: () => {
           pendingRestore = null;
-          restoreBooks({ books: [{ name: result.name, meId: null, book: result.book }], exportedAt: result.exportedAt }, ([name]) => t("restoredAsNew", { name }));
+          // A lone empty book is replaced and stays open, so there's nothing to switch to.
+          restoreBooks({ books: [{ name: result.name, meId: null, book: result.book }], exportedAt: result.exportedAt }, ([name], replaced) =>
+            replaced ? t("restored") : t("restoredAsNew", { name }),
+          );
         },
       }),
       h("button", { type: "button", class: "button-secondary", id: "restore-confirm", text: t("restoreConfirm"), onclick: confirmRestore }),
@@ -3364,7 +3369,8 @@ function freeBookName(name, list) {
 // Saves every book first and the list last. If anything can't be saved, the
 // books written so far are taken back out, so it's all or nothing.
 // Each restored book counts as backed up when the file was made, since it's
-// just as it is in that file. messageFor gets the restored books' names.
+// just as it is in that file. messageFor gets the restored books' names, and
+// whether the first one replaced the lone empty book.
 function restoreBooks({ books: restoring, exportedAt }, messageFor = () => t("booksRestored", { n: restoring.length })) {
   if (changedElsewhere()) {
     return;
@@ -3405,7 +3411,7 @@ function restoreBooks({ books: restoring, exportedAt }, messageFor = () => t("bo
     return;
   }
   books = { current: books.current, books: list };
-  showOpenBook(lang, messageFor(names));
+  showOpenBook(lang, messageFor(names, replacing));
 }
 
 function confirmRestore() {
