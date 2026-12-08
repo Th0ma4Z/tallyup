@@ -600,6 +600,15 @@ export function recordsBetween(records, from = "", to = "") {
   return records.filter((record) => (!from || record.date >= from) && (!to || record.date <= to));
 }
 
+// Each bettor's net result from bets dated in the last `days` days, today
+// included, in the main currency: wins make up for losses. For the bet
+// reminder; a bet waiting for its result counts for nothing.
+export function recentBetResults(records, today, currency, rates, days = 7) {
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (days - 1));
+  const bets = recordsBetween(records, localDateKey(start), localDateKey(today)).filter((record) => record.type === "bet");
+  return sumByMember(bets, recordWinnings, currency, rates).totals;
+}
+
 // The records matching a search, newest first. text matches the note or the
 // name of anyone in the record, ignoring case; type and memberId narrow it
 // down. Empty fields don't filter.
@@ -698,6 +707,9 @@ function parseBookData(data) {
   }
   if (Array.isArray(settings?.types)) {
     book.settings.types = bookTypes(settings);
+  }
+  if (Number.isFinite(settings?.betLimit) && settings.betLimit > 0) {
+    book.settings.betLimit = settings.betLimit;
   }
   return book;
 }

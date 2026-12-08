@@ -26,6 +26,7 @@ import {
   parseAmount,
   parseBackup,
   peopleIn,
+  recentBetResults,
   recordBalances,
   recordMoney,
   recordProblem,
@@ -2109,6 +2110,7 @@ function renderSettle() {
   const transfers = [...planned.filter(isMine), ...planned.filter((transfer) => !isMine(transfer))];
   const mine = me ? balances[me] ?? 0 : null;
   const parts = [
+    betLimitNote(),
     me
       ? h(
           "section",
@@ -2702,6 +2704,7 @@ function renderMore() {
   const restoreInput = h("input", { type: "file", id: "restore-input", accept: ".json,application/json", onchange: previewRestore });
   return [
     renderBooks(),
+    renderBetLimit(),
     renderOverview(),
     h(
       "section",
@@ -2923,6 +2926,75 @@ function openBookSettle(id) {
     return;
   }
   switchBook(id);
+}
+
+// The bet reminder: off until an amount is saved, and only in a book that keeps bets.
+function renderBetLimit() {
+  if (!bookTypes(book.settings).includes("bet")) {
+    return null;
+  }
+  const error = h("p", { class: "form-error", id: "bet-limit-error", role: "alert", hidden: true });
+  const input = h("input", {
+    id: "bet-limit",
+    inputmode: "decimal",
+    autocomplete: "off",
+    value: amountForInput(book.settings.betLimit),
+    oninput: () => (error.hidden = true),
+  });
+  return h(
+    "section",
+    { class: "card", "aria-labelledby": "bet-limit-heading" },
+    h("h2", { id: "bet-limit-heading", text: t("betLimitTitle") }),
+    h(
+      "form",
+      { id: "bet-limit-form", novalidate: true, onsubmit: (event) => saveBetLimit(event, input, error) },
+      h("label", { for: "bet-limit", text: t("betLimitLabel", { currency: book.settings.currency }) }),
+      h("div", { class: "inline-form" }, input, h("button", { type: "submit", class: "button-secondary", id: "bet-limit-save", text: t("save") })),
+      error,
+    ),
+    h("p", { class: "hint", text: t("betLimitHint", { tab: t("tabSettle") }) }),
+  );
+}
+
+// An empty box turns the reminder off.
+function saveBetLimit(event, input, error) {
+  event.preventDefault();
+  const text = input.value.trim();
+  const limit = text ? readAmount(text) : null;
+  if (limit !== null && !(limit > 0 && limit <= MAX_AMOUNT)) {
+    showFormError(error, input, t("betLimitBad"));
+    return;
+  }
+  const settings = { ...book.settings };
+  delete settings.betLimit;
+  if (limit !== null) {
+    settings.betLimit = limit;
+  }
+  const message = limit === null ? t("betLimitOff") : t("betLimitSaved", { amount: money(limit) });
+  if (commit({ ...book, settings }, { message, keepUndo: true })) {
+    document.getElementById("bet-limit")?.focus();
+  }
+}
+
+// On the settle page: who has lost more than the set amount on bets in the
+// last 7 days. Only facts, no advice.
+function betLimitNote() {
+  const limit = book.settings.betLimit;
+  if (!limit || !bookTypes(book.settings).includes("bet")) {
+    return null;
+  }
+  const results = recentBetResults(book.records, new Date(), book.settings.currency, rates);
+  const over = book.members.filter((member) => (results[member.id] ?? 0) < -limit);
+  if (!over.length) {
+    return null;
+  }
+  return h(
+    "section",
+    { class: "card", id: "bet-limit-note", "aria-labelledby": "bet-limit-note-heading" },
+    h("h2", { id: "bet-limit-note-heading", text: t("betLimitTitle") }),
+    over.map((member) => h("p", { class: "bet-limit-line", text: t("betLimitOver", { name: member.name, amount: money(-results[member.id]), limit: money(limit) }) })),
+    h("p", { class: "hint", text: t("betLimitWhere", { tab: t("tabMore") }) }),
+  );
 }
 
 // Switching and making books is in the bar at the top; renaming and deleting are here.
