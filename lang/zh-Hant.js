@@ -172,6 +172,8 @@ export default {
   betLimitHint: "贏的會抵掉輸的。超過時，「{tab}」頁最上面會寫一句。留空就不提醒。",
   betLimitSaved: "已設好：過去 7 天淨輸超過 {amount} 時提醒。",
   betLimitOff: "已關掉下注提醒。",
+  betLimitConverted: "主要幣別換了，下注提醒也換算成了 {amount}。",
+  betLimitDropped: "主要幣別換了，但還沒有匯率能換算，所以先關掉了下注提醒，請重新設一個金額。",
   betLimitBad: "請填一個大於 0 的金額，或者留空不提醒。",
   betLimitOver: "過去 7 天，{name} 下注一共淨輸 {amount}，超過了設的 {limit}。",
   betLimitWhere: "可以在「{tab}」裡改或關掉這個提醒。",

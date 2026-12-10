@@ -172,6 +172,8 @@ export default {
   betLimitHint: "Gewinne werden mit Verlusten verrechnet. Wird der Betrag überschritten, steht oben unter „{tab}“ ein Satz dazu. Leer lassen für keine Erinnerung.",
   betLimitSaved: "Eingestellt: Erinnerung, wenn der Nettoverlust in 7 Tagen {amount} übersteigt.",
   betLimitOff: "Wett-Erinnerung ausgeschaltet.",
+  betLimitConverted: "Hauptwährung geändert: Die Wett-Erinnerung liegt jetzt bei {amount}.",
+  betLimitDropped: "Hauptwährung geändert, aber es gibt noch keinen Wechselkurs für die Wett-Erinnerung, daher ist sie aus. Bitte einen neuen Betrag einstellen.",
   betLimitBad: "Gib einen Betrag über 0 ein oder lass das Feld leer für keine Erinnerung.",
   betLimitOver: "In den letzten 7 Tagen hat {name} netto {amount} verwettet, mehr als die eingestellten {limit}.",
   betLimitWhere: "Unter „{tab}“ kannst du diese Erinnerung ändern oder ausschalten.",

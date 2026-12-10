@@ -172,6 +172,8 @@ export default {
   betLimitHint: "Les gains compensent les pertes. En cas de dépassement, une ligne s'affiche en haut de « {tab} ». Laisse vide pour aucun rappel.",
   betLimitSaved: "C'est réglé : rappel quand la perte nette sur 7 jours dépasse {amount}.",
   betLimitOff: "Rappel des paris désactivé.",
+  betLimitConverted: "Devise principale changée : le rappel des paris est maintenant de {amount}.",
+  betLimitDropped: "Devise principale changée, mais il n'y a pas encore de taux pour convertir le rappel des paris, il est donc désactivé. Indiquez un nouveau montant.",
   betLimitBad: "Saisis un montant supérieur à 0, ou laisse vide pour aucun rappel.",
   betLimitOver: "Sur les 7 derniers jours, {name} a perdu {amount} net aux paris, plus que les {limit} fixés.",
   betLimitWhere: "Tu peux modifier ou désactiver ce rappel dans « {tab} ».",

@@ -172,6 +172,8 @@ export default {
   betLimitHint: "Wins make up for losses. When someone passes it, a line appears at the top of “{tab}”. Leave it empty for no reminder.",
   betLimitSaved: "Set: a reminder when net losses over 7 days pass {amount}.",
   betLimitOff: "Bet reminder turned off.",
+  betLimitConverted: "Main currency changed: the bet reminder is now {amount}.",
+  betLimitDropped: "Main currency changed, but there's no exchange rate to convert the bet reminder yet, so it's off. Please set a new amount.",
   betLimitBad: "Enter an amount above 0, or leave it empty for no reminder.",
   betLimitOver: "Over the last 7 days, {name} has lost {amount} net on bets, more than the {limit} you set.",
   betLimitWhere: "You can change or turn off this reminder under “{tab}”.",

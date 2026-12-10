@@ -2848,12 +2848,7 @@ function renderMore() {
     Object.entries(LANGS).map(([code, name]) => h("option", { value: code, text: name, selected: code === getLang() })),
   );
   const currencyInput = currencySelect("currency-select", "main-currency", book.settings.currency);
-  currencyInput.addEventListener("change", (event) => {
-    changeSetting({ currency: event.target.value }, "currency-select");
-    if (needsRates()) {
-      refreshRates({ quiet: false });
-    }
-  });
+  currencyInput.addEventListener("change", (event) => changeMainCurrency(event.target.value));
   const restoreInput = h("input", { type: "file", id: "restore-input", accept: ".json,application/json", onchange: previewRestore });
   return [
     renderBooks(),
@@ -3210,6 +3205,41 @@ function changeTextSize(size) {
   if (!deviceSet(TEXT_SIZE_KEY, large ? "large" : null)) {
     showToast(t("textSizeNotKept"));
   }
+}
+
+// A new main currency. The bet reminder's amount was in the old one, so it's
+// converted, rounded to what the new currency counts in (whole yen, cents
+// for dollars), and a message says what it is now. With no rate to convert
+// it, it's turned off and the message asks for a new amount, since the old
+// number would mean something else.
+function changeMainCurrency(currency) {
+  const settings = { ...book.settings, currency };
+  const limit = book.settings.betLimit;
+  let message = null;
+  if (limit) {
+    delete settings.betLimit;
+    const converted = roundForCurrency(convert(limit, book.settings.currency, currency, rates) ?? NaN, currency);
+    if (converted > 0) {
+      settings.betLimit = converted;
+      message = t("betLimitConverted", { amount: money(converted, currency) });
+    } else {
+      message = t("betLimitDropped");
+    }
+  }
+  if (!commit({ ...book, settings }, { message, keepUndo: true })) {
+    return;
+  }
+  document.getElementById("currency-select")?.focus();
+  // Quietly when there's a message about the reminder, so it isn't covered.
+  if (needsRates()) {
+    refreshRates({ quiet: Boolean(message) });
+  }
+}
+
+// An amount rounded to the currency's smallest unit: 2 places for CNY, none for JPY.
+function roundForCurrency(amount, currency) {
+  const places = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits;
+  return Math.round(amount * 10 ** places) / 10 ** places;
 }
 
 function changeSetting(changes, focusId) {

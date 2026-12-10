@@ -172,6 +172,8 @@ export default {
   betLimitHint: "딴 돈은 잃은 돈과 상계해요. 넘은 사람이 있으면 '{tab}' 맨 위에 한 줄이 나와요. 비워 두면 알리지 않아요.",
   betLimitSaved: "설정했어요: 7일 순손실이 {amount}을(를) 넘으면 알려 줘요.",
   betLimitOff: "내기 알림을 껐어요.",
+  betLimitConverted: "기본 통화가 바뀌어서 내기 알림을 {amount}(으)로 환산했어요.",
+  betLimitDropped: "기본 통화가 바뀌었지만 환산할 환율이 아직 없어서 내기 알림을 껐어요. 새 금액을 설정해 주세요.",
   betLimitBad: "0보다 큰 금액을 넣거나 비워 두세요.",
   betLimitOver: "최근 7일 동안 {name} 님은 내기에서 순손실 {amount}로, 설정한 {limit}을(를) 넘었어요.",
   betLimitWhere: "'{tab}'에서 이 알림을 바꾸거나 끌 수 있어요.",

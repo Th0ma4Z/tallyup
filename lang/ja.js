@@ -172,6 +172,8 @@ export default {
   betLimitHint: "勝った分は負けと相殺します。超えた人がいると、「{tab}」のいちばん上に一行出ます。空欄ならお知らせしません。",
   betLimitSaved: "設定しました：7 日間の差し引きの負けが {amount} を超えたら知らせます。",
   betLimitOff: "賭けのお知らせをオフにしました。",
+  betLimitConverted: "メイン通貨を変えたので、賭けのお知らせを {amount} に換算しました。",
+  betLimitDropped: "メイン通貨を変えましたが、換算できる為替レートがまだないため、賭けのお知らせをオフにしました。新しい金額を設定してください。",
   betLimitBad: "0 より大きい金額を入れるか、空欄にしてください。",
   betLimitOver: "過去 7 日間で、{name} さんは賭けで差し引き {amount} 負けています。設定した {limit} を超えました。",
   betLimitWhere: "このお知らせは「{tab}」で変更・オフにできます。",

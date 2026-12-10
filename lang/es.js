@@ -172,6 +172,8 @@ export default {
   betLimitHint: "Lo ganado compensa lo perdido. Si alguien lo supera, aparece una línea arriba en “{tab}”. Déjalo vacío para no avisar.",
   betLimitSaved: "Listo: aviso cuando la pérdida neta en 7 días supere {amount}.",
   betLimitOff: "Aviso de apuestas desactivado.",
+  betLimitConverted: "Moneda principal cambiada: el aviso de apuestas ahora es de {amount}.",
+  betLimitDropped: "Moneda principal cambiada, pero aún no hay tipo de cambio para convertir el aviso de apuestas, así que está desactivado. Pon un importe nuevo.",
   betLimitBad: "Escribe un importe mayor que 0, o déjalo vacío para no avisar.",
   betLimitOver: "En los últimos 7 días, {name} ha perdido {amount} netos en apuestas, más de los {limit} que pusiste.",
   betLimitWhere: "Puedes cambiar o quitar este aviso en “{tab}”.",
