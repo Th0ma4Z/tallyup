@@ -3517,8 +3517,10 @@ function confirmRestore() {
   if (!pendingRestore) {
     return;
   }
-  // The language is shared by every book, so a backup made in another one doesn't change it.
-  const restored = { ...pendingRestore, settings: { ...book.settings, ...pendingRestore.settings, lang: book.settings.lang } };
+  // The book becomes exactly the backup, settings included, so nothing of the
+  // book it replaces (a bet reminder, the kinds it keeps) is left behind. Only
+  // the language stays: it's shared by every book.
+  const restored = { ...pendingRestore, settings: { ...pendingRestore.settings, lang: book.settings.lang } };
   pendingRestore = null;
   if (commit(restored, { message: t("restored"), undoMessage: t("restored"), undoSettings: true })) {
     document.getElementById("undo-button")?.focus();
