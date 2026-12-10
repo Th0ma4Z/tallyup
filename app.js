@@ -119,7 +119,9 @@ let editingRecord = null;
 let useLatestRates = false;
 let recordType = "card";
 let renamingId = null;
-let pendingRestore = null;
+// The backup file chosen on More, as parseBackup read it, until it's restored
+// or cancelled; null when none.
+let restoreChoice = null;
 // What to do if the payment-impact preview is confirmed.
 let pendingImpact = null;
 let toastTimer = null;
@@ -309,6 +311,7 @@ function showOpenBook(lang, message) {
   undoSteps = [];
   search = null;
   viewingMemberId = null;
+  restoreChoice = null;
   resultsRange = { from: "", to: "" };
   if (book.settings.lang !== lang) {
     commit({ ...book, settings: { ...book.settings, lang } });
@@ -757,7 +760,13 @@ function render() {
   document.getElementById("stale-text").textContent = t("staleNotice");
   document.getElementById("stale-reload").textContent = t("reload");
   const content = { records: renderRecords, settle: renderSettle, people: renderPeopleTab, more: renderMore }[tab]();
+  // A redraw that comes on its own (new rates, another window) keeps the
+  // focus where it was; actions that move it do so after this.
+  const focusedId = view.contains(document.activeElement) ? document.activeElement.id : "";
   view.replaceChildren(...[renderUndo(), ...content].filter(Boolean));
+  if (focusedId) {
+    document.getElementById(focusedId)?.focus({ preventScroll: true });
+  }
 }
 
 function renderUndo() {
@@ -946,6 +955,9 @@ function setDay(day) {
 
 // Every tab starts at the top, so its most important part is in view.
 function goToTab(name) {
+  if (name !== "more") {
+    restoreChoice = null;
+  }
   tab = name;
   render();
   view.focus();
@@ -2929,7 +2941,7 @@ function renderMore() {
       h("h3", { text: t("restoreTitle"), style: "margin-top:16px" }),
       h("label", { for: "restore-input", text: t("restoreChoose") }),
       restoreInput,
-      h("div", { id: "restore-area" }),
+      h("div", { id: "restore-area" }, restoreAreaParts()),
     ),
     h(
       "section",
@@ -3395,25 +3407,43 @@ function recordsFingerprint(records) {
 
 async function previewRestore(event) {
   const input = event.target;
-  const area = document.getElementById("restore-area");
-  pendingRestore = null;
-  area.replaceChildren();
+  restoreChoice = null;
+  showRestoreArea();
   const file = input.files[0];
   if (!file) {
     return;
   }
-  const result = parseBackup(await file.text());
+  restoreChoice = parseBackup(await file.text());
   input.value = "";
+  showRestoreArea();
+}
+
+// Redraws the restore area on More from restoreChoice, if More is showing.
+function showRestoreArea() {
+  document.getElementById("restore-area")?.replaceChildren(...restoreAreaParts());
+}
+
+function cancelRestore() {
+  restoreChoice = null;
+  showRestoreArea();
+  document.getElementById("restore-input").focus();
+}
+
+// What the chosen backup file holds and what restoring would do, or why it
+// can't be used. Drawn with the rest of More, so it stays through redraws
+// (new rates, a change in another window).
+function restoreAreaParts() {
+  const result = restoreChoice;
+  if (!result) {
+    return [];
+  }
   if (!result.ok) {
-    area.replaceChildren(h("p", { class: "form-error", role: "alert", text: t(result.error) }));
-    return;
+    return [h("p", { class: "form-error", role: "alert", text: t(result.error) })];
   }
   if (result.books) {
-    previewBooksRestore(result, area);
-    return;
+    return booksRestoreParts(result);
   }
-  pendingRestore = result.book;
-  area.replaceChildren(
+  return [
     h("p", {
       role: "status",
       text: t("restorePreview", {
@@ -3433,26 +3463,17 @@ async function previewRestore(event) {
         id: "restore-as-new",
         text: t("restoreAsNew"),
         onclick: () => {
-          pendingRestore = null;
+          restoreChoice = null;
           // A lone empty book is replaced and stays open, so there's nothing to switch to.
           restoreBooks({ books: [{ name: result.name, meId: null, book: result.book }], exportedAt: result.exportedAt }, ([name], replaced) =>
             replaced ? t("restored") : t("restoredAsNew", { name }),
           );
         },
       }),
-      h("button", { type: "button", class: "button-secondary", id: "restore-confirm", text: t("restoreConfirm"), onclick: confirmRestore }),
-      h("button", {
-        type: "button",
-        class: "button-secondary",
-        text: t("cancel"),
-        onclick: () => {
-          pendingRestore = null;
-          area.replaceChildren();
-          document.getElementById("restore-input").focus();
-        },
-      }),
+      h("button", { type: "button", class: "button-secondary", id: "restore-confirm", text: t("restoreConfirm"), onclick: () => confirmRestore(result.book) }),
+      h("button", { type: "button", class: "button-secondary", id: "restore-cancel", text: t("cancel"), onclick: cancelRestore }),
     ),
-  );
+  ];
 }
 
 // A file with every book: each one is added as a new book, and nothing here
@@ -3462,23 +3483,28 @@ function replacesEmptyBook() {
   return books.books.length === 1 && !book.members.length && !book.records.length && damagedText === null;
 }
 
-function previewBooksRestore(result, area) {
+function booksRestoreParts(result) {
   const restoring = result.books;
   const records = restoring.reduce((sum, item) => sum + item.book.records.length, 0);
-  const cancel = () => {
-    area.replaceChildren();
-    document.getElementById("restore-input").focus();
-  };
-  area.replaceChildren(
+  return [
     h("p", { role: "status", id: "restore-books-preview", text: t("restoreBooksPreview", { n: restoring.length, records }) }),
     h("p", { class: "hint", text: t(replacesEmptyBook() ? "restoreBooksEmpty" : "restoreBooksAdd") }),
     h(
       "div",
       { class: "form-actions" },
-      h("button", { type: "button", class: "button-primary", id: "restore-confirm", text: t("restoreBooksConfirm"), onclick: () => restoreBooks(result) }),
-      h("button", { type: "button", class: "button-secondary", text: t("cancel"), onclick: cancel }),
+      h("button", {
+        type: "button",
+        class: "button-primary",
+        id: "restore-confirm",
+        text: t("restoreBooksConfirm"),
+        onclick: () => {
+          restoreChoice = null;
+          restoreBooks(result);
+        },
+      }),
+      h("button", { type: "button", class: "button-secondary", id: "restore-cancel", text: t("cancel"), onclick: cancelRestore }),
     ),
-  );
+  ];
 }
 
 // A name no other book has: "室友", else "室友 (2)", "室友 (3)" and so on.
@@ -3543,15 +3569,12 @@ function restoreBooks({ books: restoring, exportedAt }, messageFor = () => t("bo
   showOpenBook(lang, messageFor(names, replacing));
 }
 
-function confirmRestore() {
-  if (!pendingRestore) {
-    return;
-  }
+function confirmRestore(backupBook) {
+  restoreChoice = null;
   // The book becomes exactly the backup, settings included, so nothing of the
   // book it replaces (a bet reminder, the kinds it keeps) is left behind. Only
   // the language stays: it's shared by every book.
-  const restored = { ...pendingRestore, settings: { ...pendingRestore.settings, lang: book.settings.lang } };
-  pendingRestore = null;
+  const restored = { ...backupBook, settings: { ...backupBook.settings, lang: book.settings.lang } };
   if (commit(restored, { message: t("restored"), undoMessage: t("restored"), undoSettings: true })) {
     document.getElementById("undo-button")?.focus();
   }
