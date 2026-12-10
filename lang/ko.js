@@ -304,6 +304,7 @@ export default {
   overviewResults: "전체 {amount}",
   overviewNoMe: "아직 '나는 누구'를 안 골랐어요 (그 장부의 '더보기'에서 골라요)",
   overviewUnreadable: "이 장부를 읽을 수 없어요",
+  settingsTitle: "설정",
   language: "언어",
   appearance: "화면 모드",
   themeSystem: "시스템 설정 따르기",

@@ -304,6 +304,7 @@ export default {
   overviewResults: "Insgesamt {amount}",
   overviewNoMe: "Noch kein „Wer bin ich“ (unter Mehr in diesem Kassenbuch wählen)",
   overviewUnreadable: "Dieses Kassenbuch kann nicht gelesen werden",
+  settingsTitle: "Einstellungen",
   language: "Sprache",
   appearance: "Darstellung",
   themeSystem: "Wie das System",

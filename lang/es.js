@@ -304,6 +304,7 @@ export default {
   overviewResults: "Total {amount}",
   overviewNoMe: "Sin “Quién soy” todavía (elígelo en Más, dentro de esa libreta)",
   overviewUnreadable: "No se puede leer esta libreta",
+  settingsTitle: "Ajustes",
   language: "Idioma",
   appearance: "Apariencia",
   themeSystem: "Como el sistema",

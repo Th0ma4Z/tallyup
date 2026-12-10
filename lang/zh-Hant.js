@@ -304,6 +304,7 @@ export default {
   overviewResults: "總輸贏 {amount}",
   overviewNoMe: "還沒選「我是誰」（在這本帳的「更多」裡選）",
   overviewUnreadable: "這本帳讀不出來",
+  settingsTitle: "設定",
   language: "語言",
   appearance: "外觀",
   themeSystem: "跟隨系統",

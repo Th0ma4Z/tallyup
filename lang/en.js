@@ -304,6 +304,7 @@ export default {
   overviewResults: "Total {amount}",
   overviewNoMe: "No “Who am I” yet (choose it under More in that ledger)",
   overviewUnreadable: "This ledger can't be read",
+  settingsTitle: "Settings",
   language: "Language",
   appearance: "Appearance",
   themeSystem: "Same as system",

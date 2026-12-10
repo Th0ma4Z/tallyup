@@ -304,6 +304,7 @@ export default {
   overviewResults: "总盈亏 {amount}",
   overviewNoMe: "还没选“我是谁”（在这本账的“更多”里选）",
   overviewUnreadable: "这本账读不出来",
+  settingsTitle: "设置",
   language: "语言",
   appearance: "外观",
   themeSystem: "跟随系统",

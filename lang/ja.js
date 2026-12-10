@@ -304,6 +304,7 @@ export default {
   overviewResults: "合計 {amount}",
   overviewNoMe: "「自分は誰か」が未設定です（その帳簿の「その他」で選べます）",
   overviewUnreadable: "この帳簿は読み込めません",
+  settingsTitle: "設定",
   language: "言語",
   appearance: "外観",
   themeSystem: "システムに合わせる",

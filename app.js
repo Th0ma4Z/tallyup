@@ -2861,7 +2861,8 @@ function renderMore() {
     renderOverview(),
     h(
       "section",
-      { class: "card" },
+      { class: "card", id: "settings", "aria-labelledby": "settings-heading" },
+      h("h2", { id: "settings-heading", text: t("settingsTitle") }),
       h("label", { for: "lang-select", text: t("language") }),
       langSelect,
       h("label", { for: "theme-select", text: t("appearance") }),

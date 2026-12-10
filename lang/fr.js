@@ -304,6 +304,7 @@ export default {
   overviewResults: "Total : {amount}",
   overviewNoMe: "Pas encore de « Qui suis-je » (à choisir dans Plus, dans ce carnet)",
   overviewUnreadable: "Ce carnet ne peut pas être lu",
+  settingsTitle: "Réglages",
   language: "Langue",
   appearance: "Apparence",
   themeSystem: "Comme le système",
