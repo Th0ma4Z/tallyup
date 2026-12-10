@@ -40,7 +40,7 @@ import {
   STORAGE_KEY,
   sumByMember,
 } from "./ledger.js";
-import { decimalMark, getLang, LANGS, locale, setLang, t } from "./i18n.js";
+import { decimalMark, getLang, LANGS, languageFor, locale, setLang, t } from "./i18n.js";
 
 const RATES_KEY = "tallyup.rates";
 // This device's books and which one is open: { current: id, books: [{ id, name }] }.
@@ -130,6 +130,11 @@ function start() {
   try {
     books = loadBookList();
     loadOpenBook();
+    // The very first visit on this device: nothing saved yet, so start in the
+    // browser's language. It's saved with the first change, like any setting.
+    if (savedText === null && damagedText === null && books.books.length === 1 && books.current === FIRST_BOOK) {
+      book.settings.lang = languageFor(navigator.languages ?? [navigator.language]);
+    }
   } catch {
     book = book ?? loadBook({ getItem: () => null }).book;
     showBanner(t("saveFailed"));
@@ -145,9 +150,7 @@ function start() {
   document.getElementById("tabs").addEventListener("click", (event) => {
     const button = event.target.closest("[data-tab]");
     if (button) {
-      tab = button.dataset.tab;
-      render();
-      view.focus();
+      goToTab(button.dataset.tab);
     }
   });
   document.getElementById("stale-reload").addEventListener("click", () => window.location.reload());
@@ -497,7 +500,9 @@ function changedElsewhere() {
 // Saves the next version of the book. Refuses if another window changed it,
 // and keeps the previous version for Undo when undoMessage is given. Any
 // other change clears Undo, unless keepUndo says it's safe to go back past it.
-function commit(nextBook, { message = null, undoMessage = null, keepUndo = false } = {}) {
+// undoSettings: undoing this step also brings back the settings (a restore
+// replaces them; other steps leave them alone).
+function commit(nextBook, { message = null, undoMessage = null, keepUndo = false, undoSettings = false } = {}) {
   if (stale) {
     render();
     return false;
@@ -533,7 +538,7 @@ function commit(nextBook, { message = null, undoMessage = null, keepUndo = false
   savedText = text;
   banner.hidden = true;
   if (undoMessage) {
-    undoSteps = [...undoSteps, { message: undoMessage, book: previous }].slice(-UNDO_LIMIT);
+    undoSteps = [...undoSteps, { message: undoMessage, book: previous, undoSettings }].slice(-UNDO_LIMIT);
   } else if (!keepUndo) {
     undoSteps = [];
   }
@@ -773,11 +778,13 @@ function renderUndo() {
   );
 }
 
-// Goes back one step. The settings stay as they are now.
+// Goes back one step. The settings stay as they are now, except after a
+// restore, which replaced them; the language always stays.
 function undoLast() {
   const latest = undoSteps.at(-1);
   undoSteps = undoSteps.slice(0, -1);
-  if (!commit({ ...latest.book, settings: book.settings }, { message: t("undone"), keepUndo: true })) {
+  const settings = latest.undoSettings ? { ...latest.book.settings, lang: book.settings.lang } : book.settings;
+  if (!commit({ ...latest.book, settings }, { message: t("undone"), keepUndo: true })) {
     undoSteps = [...undoSteps, latest];
     render();
     return;
@@ -937,10 +944,12 @@ function setDay(day) {
   document.getElementById("day-heading")?.scrollIntoView({ block: "nearest" });
 }
 
+// Every tab starts at the top, so its most important part is in view.
 function goToTab(name) {
   tab = name;
   render();
   view.focus();
+  window.scrollTo(0, 0);
 }
 
 // Records page: when the last backup is over a week old (or there's none) and
@@ -1604,6 +1613,7 @@ function openRecordDialog(type, existing = null, next = null, copy = null) {
   fields.push(h("p", { id: "live-note", class: "live-note", "aria-live": "polite" }));
   if (type === "card") {
     fields.push(h("p", { class: "hint points-preview", id: "points-preview", "aria-live": "polite" }));
+    fields.push(h("div", { class: "button-row flip-sides", id: "flip-sides" }));
     fields.push(h("button", { type: "button", class: "button-secondary fill-last", id: "fill-last", hidden: true, onclick: fillLastPlayer }));
   }
   fields.push(
@@ -1951,6 +1961,38 @@ function lastPlayerFill() {
   return { memberId: empty[0].dataset.member, amount: -total, currency: recordForm.elements.currency.value, byPoints: cardPointValue() !== null };
 }
 
+// When the game doesn't add up: the players for whom switching Won/Lost
+// would make it 0, as when someone who lost was left on Won (the default).
+// Several can fit (+50 and +50: either one lost), so each gets a button.
+function sideFlips() {
+  const typed = Object.entries(typedCardAmounts());
+  if (typed.length < 2 || !typed.every(([, amount]) => Number.isFinite(amount))) {
+    return [];
+  }
+  const totalCents = Math.round(typed.reduce((sum, [, amount]) => sum + amount, 0) * 100);
+  if (totalCents === 0) {
+    return [];
+  }
+  return typed.filter(([, amount]) => Math.round(amount * 100) * 2 === totalCents).map(([memberId, amount]) => ({ memberId, side: amount > 0 ? "lost" : "won" }));
+}
+
+function updateSideFlips() {
+  document.getElementById("flip-sides").replaceChildren(
+    ...sideFlips().map(({ memberId, side }) =>
+      h("button", {
+        type: "button",
+        class: "button-secondary flip-side",
+        text: t("flipSide", { name: nameOf(memberId), result: t(side) }),
+        onclick: () => {
+          recordForm.querySelector(`input[name="side-${CSS.escape(memberId)}"][value="${side}"]`).checked = true;
+          updateLivePreview();
+          document.getElementById("record-save").focus();
+        },
+      }),
+    ),
+  );
+}
+
 function updateFillLast() {
   const button = document.getElementById("fill-last");
   const fill = lastPlayerFill();
@@ -2016,6 +2058,7 @@ function updateLivePreview() {
     const amounts = Object.values(record.amounts).filter(Number.isFinite);
     const total = cardTotal(Object.fromEntries(amounts.map((amount, index) => [index, amount])));
     updateFillLast();
+    updateSideFlips();
     if (amounts.length < 2) {
       note.textContent = "";
     } else if (Math.abs(total) < 0.005) {
@@ -2704,6 +2747,8 @@ function personLine(record, id) {
 
 // From someone's history to the day of one of their records.
 function goToRecord(record) {
+  // An open search would show its results instead of the day.
+  search = null;
   tab = "records";
   setDay(record.date);
   const item = document.querySelector(`[data-record-id="${CSS.escape(record.id)}"]`);
@@ -3474,7 +3519,7 @@ function confirmRestore() {
   // The language is shared by every book, so a backup made in another one doesn't change it.
   const restored = { ...pendingRestore, settings: { ...book.settings, ...pendingRestore.settings, lang: book.settings.lang } };
   pendingRestore = null;
-  if (commit(restored, { message: t("restored"), undoMessage: t("restored") })) {
+  if (commit(restored, { message: t("restored"), undoMessage: t("restored"), undoSettings: true })) {
     document.getElementById("undo-button")?.focus();
   }
 }

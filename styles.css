@@ -963,6 +963,20 @@ dialog::backdrop {
   margin-top: 8px;
 }
 
+/* Card form: switch someone's Won/Lost so the game adds up to 0. Each
+   button only as wide as its words, like the fill-in button under them. */
+.flip-sides {
+  margin-top: 8px;
+}
+
+.flip-sides > button {
+  flex: 0 1 auto;
+}
+
+.flip-sides:empty {
+  display: none;
+}
+
 /* The coloured circle before a name, with its first letter. */
 .avatar {
   display: inline-flex;

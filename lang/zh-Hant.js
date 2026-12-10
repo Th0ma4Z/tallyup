@@ -113,6 +113,7 @@ export default {
   cardTotalOk: "合計為 0，可以儲存。",
   cardTotalOff: "現在合計 {amount}，要等於 0 才能儲存（有人贏就有人輸）。",
   fillLast: "補齊：{name} {result} {amount}",
+  flipSide: "改成：{name} {result}",
   byPoints: "按分數記",
   pointValue: "一分多少錢",
   pointsHint: "下面每個人填分數，儲存時按一分多少錢換算成金額。",

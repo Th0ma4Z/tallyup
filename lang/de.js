@@ -113,6 +113,7 @@ export default {
   cardTotalOk: "Ergibt 0. Kann gespeichert werden.",
   cardTotalOff: "Die Summe ist {amount}; zum Speichern muss sie 0 sein (was einer gewinnt, verliert ein anderer).",
   fillLast: "Ergänzen: {name} {result} {amount}",
+  flipSide: "Ändern: {name} {result}",
   byPoints: "In Punkten zählen",
   pointValue: "Geld pro Punkt",
   pointsHint: "Trag unten die Punkte jeder Person ein; beim Speichern werden sie zu diesem Wert in Geld umgerechnet.",

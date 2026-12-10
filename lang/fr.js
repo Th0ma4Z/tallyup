@@ -113,6 +113,7 @@ export default {
   cardTotalOk: "Le total fait 0. Prêt à enregistrer.",
   cardTotalOff: "Le total est {amount} ; il doit faire 0 pour enregistrer (ce que l'un gagne, un autre le perd).",
   fillLast: "Compléter : {name} {result} {amount}",
+  flipSide: "Changer : {name} {result}",
   byPoints: "Compter en points",
   pointValue: "Valeur d'un point",
   pointsHint: "Indique les points de chaque joueur ci-dessous ; à l'enregistrement, ils sont convertis en argent à cette valeur.",

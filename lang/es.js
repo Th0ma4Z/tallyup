@@ -113,6 +113,7 @@ export default {
   cardTotalOk: "Suma 0. Listo para guardar.",
   cardTotalOff: "El total es {amount}; tiene que ser 0 para guardar (lo que uno gana, otro lo pierde).",
   fillLast: "Completar: {name} {result} {amount}",
+  flipSide: "Cambiar: {name} {result}",
   byPoints: "Anotar por puntos",
   pointValue: "Dinero por punto",
   pointsHint: "Escribe abajo los puntos de cada jugador; al guardar se pasan a dinero con este valor.",

@@ -113,6 +113,7 @@ export default {
   cardTotalOk: "합계가 0이에요. 저장할 수 있어요.",
   cardTotalOff: "지금 합계: {amount}. 0이 되어야 저장할 수 있어요 (누가 따면 누군가는 잃어요).",
   fillLast: "나머지 채우기: {name}님 {result} {amount}",
+  flipSide: "바꾸기: {name}님 {result}",
   byPoints: "점수로 기록",
   pointValue: "1점당 금액",
   pointsHint: "아래에 각자 점수를 입력하세요. 저장할 때 이 금액으로 바꿔요.",

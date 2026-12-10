@@ -113,6 +113,7 @@ export default {
   cardTotalOk: "Adds up to 0. Ready to save.",
   cardTotalOff: "The total is {amount}; it has to be 0 to save (one person's win is another's loss).",
   fillLast: "Fill in: {name} {result} {amount}",
+  flipSide: "Change: {name} {result}",
   byPoints: "Keep score in points",
   pointValue: "Money per point",
   pointsHint: "Enter each player's points below; saving turns them into money at this rate.",

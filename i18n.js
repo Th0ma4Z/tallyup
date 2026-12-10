@@ -43,6 +43,23 @@ export function t(key, params = {}) {
   return text.replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match));
 }
 
+// The app's language closest to the browser's (navigator.languages, most
+// wanted first), or Chinese when it has none of them. Taiwan, Hong Kong and
+// Macau Chinese get Traditional characters.
+export function languageFor(preferred = []) {
+  for (const tag of preferred) {
+    const lower = String(tag).toLowerCase();
+    if (lower.startsWith("zh")) {
+      return /hant|-tw|-hk|-mo/.test(lower) ? "zh-Hant" : "zh";
+    }
+    const base = lower.split("-")[0];
+    if (base in STRINGS) {
+      return base;
+    }
+  }
+  return "zh";
+}
+
 // The locale used for numbers, dates and currency names.
 export function locale() {
   return LOCALES[current];

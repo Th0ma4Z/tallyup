@@ -113,6 +113,7 @@ export default {
   cardTotalOk: "合计为 0，可以保存。",
   cardTotalOff: "现在合计 {amount}，要等于 0 才能保存（有人赢就有人输）。",
   fillLast: "补齐：{name} {result} {amount}",
+  flipSide: "改成：{name} {result}",
   byPoints: "按分数记",
   pointValue: "一分多少钱",
   pointsHint: "下面每个人填分数，保存时按一分多少钱换算成金额。",

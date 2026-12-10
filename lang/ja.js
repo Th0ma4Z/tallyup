@@ -113,6 +113,7 @@ export default {
   cardTotalOk: "合計が0です。保存できます。",
   cardTotalOff: "合計は {amount} です。保存するには0にする必要があります（誰かが勝てば誰かが負けます）。",
   fillLast: "残りを入力：{name} {result} {amount}",
+  flipSide: "変更：{name} {result}",
   byPoints: "点数で記録",
   pointValue: "1 点あたりの金額",
   pointsHint: "下に各人の点数を入力してください。保存時にこの金額で換算します。",
